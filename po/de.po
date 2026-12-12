@@ -7447,6 +7447,40 @@ msgstr "Bitte wählen Sie ein anderes Passwort."
 msgid "Please type your current password again."
 msgstr "Bitte geben Sie Ihr aktuelles Passwort erneut ein."
 
+#: panels/system/users/cc-atoll-password.c
+msgctxt "Password hint"
+msgid "A password can have at most 127 characters"
+msgstr "Ein Passwort darf höchstens 127 Zeichen lang sein"
+
+#: panels/system/users/cc-atoll-password.c
+msgctxt "Password hint"
+msgid "A PIN of digits only"
+msgstr "Eine PIN aus Ziffern"
+
+#: panels/system/users/cc-atoll-password.c
+msgid "The password was changed, but the login keyring could not be updated to it. It still opens with the old password."
+msgstr "Das Passwort wurde geändert, aber der Anmeldeschlüsselbund konnte nicht darauf umgestellt werden. Er lässt sich weiterhin nur mit dem alten Passwort öffnen."
+
+#: panels/system/users/cc-atoll-password.c
+msgid "The password was changed, but the login keyring is locked and could not be updated to it. It still opens with the old password."
+msgstr "Das Passwort wurde geändert, aber der Anmeldeschlüsselbund ist gesperrt und konnte nicht darauf umgestellt werden. Er lässt sich weiterhin nur mit dem alten Passwort öffnen."
+
+#: panels/system/users/cc-atoll-password.c
+msgid "The current password is wrong."
+msgstr "Das aktuelle Passwort ist falsch."
+
+#: panels/system/users/cc-atoll-password.c
+msgid "The system did not allow the change."
+msgstr "Das System hat die Änderung nicht erlaubt."
+
+#: panels/system/users/cc-atoll-password.c
+msgid "The password helper failed with exit status %d."
+msgstr "Das Passwort-Hilfsprogramm ist mit Exit-Status %d fehlgeschlagen."
+
+#: panels/system/users/cc-atoll-password.c
+msgid "A password cannot contain a line break."
+msgstr "Ein Passwort darf keinen Zeilenumbruch enthalten."
+
 #: panels/system/users/cc-password-dialog.c:145
 msgid "Password could not be changed"
 msgstr "Passwort konnte nicht geändert werden"

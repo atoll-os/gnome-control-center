@@ -31,6 +31,7 @@
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
 
+#include "cc-atoll-password.h"
 #include "cc-entry-feedback.h"
 #include "cc-password-dialog.h"
 #include "pw-utils.h"
@@ -65,6 +66,10 @@ struct _CcPasswordDialog {
     gint old_password_entry_timeout_id;
 
     PasswdHandler *passwd_handler;
+
+    /* Atoll: the user's own password is changed through Atoll's helpers, not passwd (cc-atoll-password.h) */
+    gboolean atoll;
+    GCancellable *cancellable;
 };
 
 G_DEFINE_FINAL_TYPE (CcPasswordDialog, cc_password_dialog, ADW_TYPE_DIALOG)
@@ -104,6 +109,22 @@ update_password_strength (CcPasswordDialog *self)
     }
 
     accept = strength_level > 1 || !enforcing;
+
+    if (self->atoll && cc_atoll_password_too_long (password)) {
+        cc_entry_feedback_update (self->password_hint_label, "dialog-error-symbolic",
+                                  C_("Password hint", "A password can have at most 127 characters"));
+        gtk_widget_add_css_class (GTK_WIDGET (self->password_entry), "error");
+        accept = FALSE;
+    } else if (self->atoll && cc_atoll_password_is_pin (password)) {
+        /* a PIN is all digits, which pwquality rejects: the helper decides PIN or password itself */
+        gtk_level_bar_set_value (self->strength_indicator, 5);
+        cc_entry_feedback_update (self->password_hint_label, "check-outlined-symbolic",
+                                  C_("Password hint", "A PIN of digits only"));
+        g_free (self->password_hint_text);
+        self->password_hint_text = g_strdup (C_("Password hint", "A PIN of digits only"));
+        gtk_widget_remove_css_class (GTK_WIDGET (self->password_entry), "error");
+        accept = TRUE;
+    }
 
     verify = gtk_editable_get_text (GTK_EDITABLE (self->verify_entry));
     if (strlen (verify) == 0) {
@@ -155,6 +176,45 @@ password_changed_cb (PasswdHandler *handler, GError *error, CcPasswordDialog *se
 }
 
 static void
+atoll_changed_cb (GObject *source, GAsyncResult *result, gpointer user_data)
+{
+    CcPasswordDialog *self = CC_PASSWORD_DIALOG (user_data);
+    g_autoptr(GError) error = NULL;
+    AdwDialog *dialog;
+    const gchar *primary_text;
+
+    gtk_widget_set_sensitive (GTK_WIDGET (self), TRUE);
+
+    if (cc_atoll_password_change_finish (result, &error)) {
+        adw_dialog_close (ADW_DIALOG (self));
+        g_object_unref (self);
+        return;
+    }
+
+    if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+        g_object_unref (self);
+        return;
+    }
+
+    if (g_error_matches (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_WRONG_CURRENT)) {
+        gtk_editable_set_text (GTK_EDITABLE (self->old_password_entry), "");
+        gtk_widget_grab_focus (GTK_WIDGET (self->old_password_entry));
+        dialog = adw_alert_dialog_new (error->message, _("Please type your current password again."));
+    } else {
+        primary_text = _("Password could not be changed");
+        dialog = adw_alert_dialog_new (primary_text, error->message);
+    }
+    adw_alert_dialog_add_responses (ADW_ALERT_DIALOG (dialog), "ok", _("_OK"), NULL);
+    adw_alert_dialog_set_default_response (ADW_ALERT_DIALOG (dialog), "ok");
+
+    /* the password is changed, only the keyring is not: nothing left to retry in this dialog */
+    if (g_error_matches (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_KEYRING))
+        adw_dialog_close (ADW_DIALOG (self));
+    adw_dialog_present (dialog, GTK_WIDGET (self));
+    g_object_unref (self);
+}
+
+static void
 ok_button_clicked_cb (CcPasswordDialog *self)
 {
     const gchar *password;
@@ -163,6 +223,13 @@ ok_button_clicked_cb (CcPasswordDialog *self)
 
     switch (self->password_mode) {
     case ACT_USER_PASSWORD_MODE_REGULAR:
+        if (self->atoll && act_user_get_uid (self->user) == getuid ()) {
+            cc_atoll_password_change_async (gtk_editable_get_text (GTK_EDITABLE (self->old_password_entry)),
+                                            password, self->cancellable, atoll_changed_cb, g_object_ref (self));
+            gtk_widget_set_sensitive (GTK_WIDGET (self), FALSE);
+            return;
+        }
+
         if (act_user_get_uid (self->user) == getuid ()) {
             /* When setting a password for the current user,
              * use passwd directly, to preserve the audit trail
@@ -343,7 +410,7 @@ old_password_entry_timeout (CcPasswordDialog *self)
     update_sensitivity (self);
 
     text = gtk_editable_get_text (GTK_EDITABLE (self->old_password_entry));
-    if (!self->old_password_ok) {
+    if (!self->atoll && !self->old_password_ok) {
         passwd_authenticate (self->passwd_handler, text, (PasswdCallback) auth_cb, self);
     }
 
@@ -367,6 +434,14 @@ static void
 old_password_entry_changed (CcPasswordDialog *self)
 {
     g_clear_handle_id (&self->old_password_entry_timeout_id, g_source_remove);
+
+    if (self->atoll) {
+        /* the helper checks the current password when the change is made, not while it is typed */
+        self->old_password_ok = *gtk_editable_get_text (GTK_EDITABLE (self->old_password_entry)) != '\0';
+        gtk_widget_remove_css_class (GTK_WIDGET (self->old_password_entry), "error");
+        update_sensitivity (self);
+        return;
+    }
 
     gtk_widget_add_css_class (GTK_WIDGET (self->old_password_entry), "error");
     gtk_widget_set_sensitive (GTK_WIDGET (self->ok_button), FALSE);
@@ -401,6 +476,10 @@ cc_password_dialog_dispose (GObject *object)
     CcPasswordDialog *self = CC_PASSWORD_DIALOG (object);
 
     g_clear_object (&self->user);
+
+    if (self->cancellable)
+        g_cancellable_cancel (self->cancellable);
+    g_clear_object (&self->cancellable);
 
     if (self->passwd_handler) {
         passwd_destroy (self->passwd_handler);
@@ -477,7 +556,13 @@ cc_password_dialog_new (ActUser *user)
         gtk_widget_set_visible (GTK_WIDGET (self->old_password_entry), visible);
         self->old_password_ok = !visible;
 
-        self->passwd_handler = passwd_init ();
+        if (cc_atoll_password_available ()) {
+            self->atoll = TRUE;
+            self->cancellable = g_cancellable_new ();
+            gtk_widget_set_visible (GTK_WIDGET (self->verify_old_password_hint), FALSE);
+        } else {
+            self->passwd_handler = passwd_init ();
+        }
     } else {
         mode_change (self, ACT_USER_PASSWORD_MODE_SET_AT_LOGIN);
         gtk_widget_set_visible (GTK_WIDGET (self->password_on_next_login_group), TRUE);
