@@ -49,6 +49,7 @@ typedef struct {
 typedef struct {
     Secret *helper_input;
     Secret *rekey_input;
+    gboolean record_failed; /* the helper's exit 4: the password is set, the lock screen's record is not complete */
     GCancellable *cancellable;
 } ChangeData;
 
@@ -147,6 +148,7 @@ static void
 rekey_done_cb (GObject *source, GAsyncResult *result, gpointer user_data)
 {
     g_autoptr(GTask) task = user_data;
+    ChangeData *data = g_task_get_task_data (task);
     g_autoptr(GSubprocess) process = g_object_ref (G_SUBPROCESS (source));
     g_autoptr(GBytes) err_bytes = NULL;
     g_autoptr(GError) error = NULL;
@@ -163,7 +165,12 @@ rekey_done_cb (GObject *source, GAsyncResult *result, gpointer user_data)
 
     status = exit_status_of (process);
     if (status == 0) {
-        g_task_return_boolean (task, TRUE);
+        if (data->record_failed)
+            g_task_return_new_error (task, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_RECORD,
+                                     _("The password was changed, but the lock screen's record of it could not be "
+                                       "completed. The lock screen may ask for it in a different form."));
+        else
+            g_task_return_boolean (task, TRUE);
         return;
     }
 
@@ -201,6 +208,11 @@ helper_done_cb (GObject *source, GAsyncResult *result, gpointer user_data)
     text = stderr_text (err_bytes);
 
     switch (status) {
+    case 4:
+        /* the new secret is set: the keyring must follow it all the same */
+        data->record_failed = TRUE;
+        g_warning ("atoll-set-own-password: the new secret is set, but its record could not be completed");
+        G_GNUC_FALLTHROUGH;
     case 0: {
         g_autoptr(GError) spawn_error = NULL;
         const char *argv[] = { program ("CC_ATOLL_KEYRING_REKEY", REKEY_PATH), NULL };

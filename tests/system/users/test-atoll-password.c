@@ -51,6 +51,7 @@ reset (const char *helper_status)
     }
     g_setenv ("CC_TEST_DIR", dir, TRUE);
     g_setenv ("CC_TEST_HELPER_STATUS", helper_status, TRUE);
+    g_unsetenv ("CC_TEST_REKEY_STATUS");
 }
 
 static void
@@ -162,6 +163,35 @@ test_keyring_failure (void)
 }
 
 static void
+test_record_incomplete (void)
+{
+    g_autoptr(GError) error = NULL;
+    g_autofree char *rekey_in = NULL, *calls = NULL;
+
+    reset ("4");
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "atoll-set-own-password: *");
+    g_assert_false (run_change ("old", "4711", &error));
+    g_assert_error (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_RECORD);
+    rekey_in = read_file ("rekey.in", NULL);
+    g_assert_cmpstr (rekey_in, ==, "4711\nold\n");
+    calls = read_file ("calls", NULL);
+    g_assert_cmpstr (calls, ==, "helper\nrekey\n");
+}
+
+static void
+test_record_incomplete_keyring_locked (void)
+{
+    g_autoptr(GError) error = NULL;
+
+    reset ("4");
+    g_setenv ("CC_TEST_REKEY_STATUS", "2", TRUE);
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "atoll-set-own-password: *");
+    g_test_expect_message (NULL, G_LOG_LEVEL_WARNING, "atoll-keyring-rekey exited 2: *");
+    g_assert_false (run_change ("old", "4711", &error));
+    g_assert_error (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_KEYRING);
+}
+
+static void
 test_available (void)
 {
     g_setenv ("CC_ATOLL_SET_OWN_PASSWORD", "/nonexistent-helper", TRUE);
@@ -187,7 +217,8 @@ main (int argc, char *argv[])
     write_script ("helper", "cat > \"$CC_TEST_DIR/helper.in\"\necho helper >> \"$CC_TEST_DIR/calls\"\n"
                             "[ \"$CC_TEST_HELPER_STATUS\" = 2 ] && echo 'helper said no' >&2\n"
                             "exit \"$CC_TEST_HELPER_STATUS\"");
-    write_script ("rekey", "cat > \"$CC_TEST_DIR/rekey.in\"\necho rekey >> \"$CC_TEST_DIR/calls\"");
+    write_script ("rekey", "cat > \"$CC_TEST_DIR/rekey.in\"\necho rekey >> \"$CC_TEST_DIR/calls\"\n"
+                           "exit \"${CC_TEST_REKEY_STATUS:-0}\"");
     pkexec = path_of ("pkexec");
     helper = path_of ("helper");
     rekey = path_of ("rekey");
@@ -201,6 +232,8 @@ main (int argc, char *argv[])
     g_test_add_func ("/atoll-password/helper-failure", test_helper_failure);
     g_test_add_func ("/atoll-password/polkit-refused", test_polkit_refused);
     g_test_add_func ("/atoll-password/keyring-failure", test_keyring_failure);
+    g_test_add_func ("/atoll-password/record-incomplete", test_record_incomplete);
+    g_test_add_func ("/atoll-password/record-incomplete-keyring-locked", test_record_incomplete_keyring_locked);
     g_test_add_func ("/atoll-password/available", test_available);
 
     rc = g_test_run ();

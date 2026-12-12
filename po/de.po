@@ -7466,6 +7466,10 @@ msgid "The password was changed, but the login keyring is locked and could not b
 msgstr "Das Passwort wurde geändert, aber der Anmeldeschlüsselbund ist gesperrt und konnte nicht darauf umgestellt werden. Er lässt sich weiterhin nur mit dem alten Passwort öffnen."
 
 #: panels/system/users/cc-atoll-password.c
+msgid "The password was changed, but the lock screen's record of it could not be completed. The lock screen may ask for it in a different form."
+msgstr "Das Passwort wurde geändert, aber der Eintrag dafür im Sperrbildschirm konnte nicht vollständig geschrieben werden. Der Sperrbildschirm fragt es womöglich in anderer Form ab."
+
+#: panels/system/users/cc-atoll-password.c
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort ist falsch."
 

@@ -21,6 +21,7 @@ typedef enum {
     CC_ATOLL_PASSWORD_ERROR_NOT_ALLOWED,   /* pkexec/polkit refused: nothing changed */
     CC_ATOLL_PASSWORD_ERROR_FAILED,        /* any other failure of the helper: nothing changed */
     CC_ATOLL_PASSWORD_ERROR_KEYRING,       /* the password IS changed, the login keyring is not */
+    CC_ATOLL_PASSWORD_ERROR_RECORD,        /* the password IS changed and the keyring follows, the lock screen's record is incomplete */
 } CcAtollPasswordError;
 
 GQuark cc_atoll_password_error_quark (void);

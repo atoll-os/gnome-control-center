@@ -208,7 +208,8 @@ atoll_changed_cb (GObject *source, GAsyncResult *result, gpointer user_data)
     adw_alert_dialog_set_default_response (ADW_ALERT_DIALOG (dialog), "ok");
 
     /* the password is changed, only the keyring is not: nothing left to retry in this dialog */
-    if (g_error_matches (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_KEYRING))
+    if (g_error_matches (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_KEYRING)
+        || g_error_matches (error, CC_ATOLL_PASSWORD_ERROR, CC_ATOLL_PASSWORD_ERROR_RECORD))
         adw_dialog_close (ADW_DIALOG (self));
     adw_dialog_present (dialog, GTK_WIDGET (self));
     g_object_unref (self);
