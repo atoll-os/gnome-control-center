@@ -214,6 +214,26 @@ template $CcSoundPanel: $CcPanel {
         }
       }
 
+      Adw.PreferencesGroup sound_mode_group {
+        title: _("Sound mode");
+        visible: false;
+
+        Adw.ComboRow sound_mode_row {
+          title: _("S_ound mode");
+          use-underline: true;
+          notify::selected => $sound_mode_changed_cb(template);
+
+          model: StringList {
+            /* Update cc-sound-panel.c if the order is changed */
+            strings [
+              _("Sound"),
+              _("Vibrate"),
+              _("Silent"),
+            ]
+          };
+        }
+      }
+
       Adw.PreferencesGroup vibration_group {
         title: _("Vibration");
         visible: false;
