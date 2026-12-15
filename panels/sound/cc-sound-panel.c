@@ -60,9 +60,13 @@ struct _CcSoundPanel {
     CcVolumeSlider *input_volume_slider;
     AdwPreferencesGroup *input_no_devices_group;
     CcListRow *alert_sound_row;
+    AdwPreferencesGroup *vibration_group;
+    GtkAdjustment *haptic_strength_adjustment;
+    GtkWidget *haptic_strength_value_label;
 
     GvcMixerControl *mixer_control;
     GSettings *sound_settings;
+    GSettings *feedbackd_settings;
 };
 
 CC_PANEL_REGISTER (CcSoundPanel, cc_sound_panel)
@@ -73,6 +77,8 @@ enum {
 };
 
 #define KEY_SOUNDS_SCHEMA "org.gnome.desktop.sound"
+#define KEY_FEEDBACKD_SCHEMA "org.sigxcpu.feedbackd"
+#define KEY_FEEDBACKD_HAPTIC_STRENGTH "max-haptic-strength"
 
 static void
 update_alert_sound_label (CcSoundPanel *self)
@@ -198,6 +204,53 @@ alert_sound_activated_cb (CcSoundPanel *self)
     cc_panel_push_subpage (CC_PANEL (self), page);
 }
 
+/* feedbackd's haptic strength is a 0…1 double, the slider a 0…100 percentage */
+static gboolean
+haptic_strength_get (GValue *value, GVariant *variant, gpointer data)
+{
+    g_value_set_double (value, g_variant_get_double (variant) * 100.0);
+    return TRUE;
+}
+
+static GVariant *
+haptic_strength_set (const GValue *value, const GVariantType *type, gpointer data)
+{
+    return g_variant_new_double (g_value_get_double (value) / 100.0);
+}
+
+static void
+haptic_strength_changed_cb (GtkAdjustment *adjustment, gpointer data)
+{
+    CcSoundPanel *self = data;
+    g_autofree char *text = NULL;
+
+    text = g_strdup_printf (C_("haptic strength", "%d%%"), (int) gtk_adjustment_get_value (adjustment));
+    gtk_label_set_text (GTK_LABEL (self->haptic_strength_value_label), text);
+}
+
+/* feedbackd is not on every desktop, and its schema is not on every system that has it:
+ * without the schema there is no key to write, so the row stays hidden */
+static GSettings *
+create_feedbackd_settings (void)
+{
+    GSettingsSchemaSource *source;
+    GSettingsSchema *schema;
+    GSettings *settings = NULL;
+
+    source = g_settings_schema_source_get_default ();
+    if (source == NULL)
+        return NULL;
+
+    schema = g_settings_schema_source_lookup (source, KEY_FEEDBACKD_SCHEMA, TRUE);
+    if (schema != NULL) {
+        if (g_settings_schema_has_key (schema, KEY_FEEDBACKD_HAPTIC_STRENGTH))
+            settings = g_settings_new_full (schema, NULL, NULL);
+        g_settings_schema_unref (schema);
+    }
+
+    return settings;
+}
+
 static const char *
 cc_sound_panel_get_help_uri (CcPanel *panel)
 {
@@ -211,6 +264,7 @@ cc_sound_panel_finalize (GObject *object)
 
     g_clear_object (&self->mixer_control);
     g_clear_object (&self->sound_settings);
+    g_clear_object (&self->feedbackd_settings);
 
     G_OBJECT_CLASS (cc_sound_panel_parent_class)->finalize (object);
 }
@@ -246,6 +300,9 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_volume_slider);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_no_devices_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, alert_sound_row);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, vibration_group);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_adjustment);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_value_label);
 
     gtk_widget_class_bind_template_callback (widget_class, test_output_configuration_button_clicked_cb);
     gtk_widget_class_bind_template_callback (widget_class, volume_levels_activated_cb);
@@ -272,6 +329,17 @@ cc_sound_panel_init (CcSoundPanel *self)
     g_signal_connect_object (self->sound_settings, "changed::allow-volume-above-100-percent",
                              G_CALLBACK (allow_amplified_changed_cb), self, G_CONNECT_SWAPPED);
     allow_amplified_changed_cb (self);
+
+    self->feedbackd_settings = create_feedbackd_settings ();
+    if (self->feedbackd_settings != NULL) {
+        g_settings_bind_with_mapping (self->feedbackd_settings, KEY_FEEDBACKD_HAPTIC_STRENGTH,
+                                      self->haptic_strength_adjustment, "value", G_SETTINGS_BIND_DEFAULT,
+                                      haptic_strength_get, haptic_strength_set, NULL, NULL);
+        g_signal_connect_object (self->haptic_strength_adjustment, "value-changed",
+                                 G_CALLBACK (haptic_strength_changed_cb), self, G_CONNECT_SWAPPED);
+        haptic_strength_changed_cb (self->haptic_strength_adjustment, self);
+        gtk_widget_set_visible (GTK_WIDGET (self->vibration_group), TRUE);
+    }
 
     self->mixer_control = gvc_mixer_control_new ("GNOME Settings");
 
