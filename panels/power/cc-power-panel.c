@@ -36,6 +36,10 @@
 #include "cc-ui-util.h"
 #include "shell/cc-object-storage.h"
 
+/* VibeOS's own settings schema, where the phone's double tap to wake lives */
+#define VIBEOS_SHELL_SCHEMA "vibeos.Shell"
+#define VIBEOS_DOUBLE_TAP_WAKE "double-tap-wake"
+
 /* This enum represents the availability of power actions, ordered from least
  * to most available so that the code can compare w/ inequality operators */
 typedef enum {
@@ -64,6 +68,7 @@ struct _CcPowerPanel {
     AdwSwitchRow *blank_screen_switch_row;
     CcNumberRow *blank_screen_delay_row;
     AdwPreferencesGroup *blank_screen_group;
+    AdwSwitchRow *tap_to_wake_row;
     GtkListBox *device_listbox;
     AdwPreferencesGroup *device_section;
     AdwSwitchRow *dim_screen_row;
@@ -87,6 +92,7 @@ struct _CcPowerPanel {
     GSettings *gsd_settings;
     GSettings *session_settings;
     GSettings *interface_settings;
+    GSettings *vibeos_settings;
     UpClient *up_client;
     GPtrArray *devices;
     gboolean has_batteries;
@@ -1072,6 +1078,43 @@ switch_to_single_page_layout (CcPowerPanel *self)
     ensure_power_saving_title (self);
 }
 
+/* VibeOS's Shell schema is not on every system, and a VibeOS before the key
+ * came has the schema without it: without the key there is nothing to write,
+ * so the row stays hidden and the panel is as upstream. */
+static GSettings *
+create_vibeos_settings (void)
+{
+    GSettingsSchemaSource *source;
+    GSettingsSchema *schema;
+    GSettings *settings = NULL;
+
+    source = g_settings_schema_source_get_default ();
+    if (source == NULL)
+        return NULL;
+
+    schema = g_settings_schema_source_lookup (source, VIBEOS_SHELL_SCHEMA, TRUE);
+    if (schema != NULL) {
+        if (g_settings_schema_has_key (schema, VIBEOS_DOUBLE_TAP_WAKE))
+            settings = g_settings_new_full (schema, NULL, NULL);
+        g_settings_schema_unref (schema);
+    }
+
+    return settings;
+}
+
+static void
+setup_tap_to_wake_row (CcPowerPanel *self)
+{
+    self->vibeos_settings = create_vibeos_settings ();
+    if (self->vibeos_settings == NULL)
+        return;
+
+    g_settings_bind (self->vibeos_settings, VIBEOS_DOUBLE_TAP_WAKE, self->tap_to_wake_row, "active",
+                     G_SETTINGS_BIND_DEFAULT);
+
+    gtk_widget_set_visible (GTK_WIDGET (self->tap_to_wake_row), TRUE);
+}
+
 static void
 setup_general_section (CcPowerPanel *self)
 {
@@ -1131,6 +1174,7 @@ cc_power_panel_dispose (GObject *object)
     g_clear_object (&self->gsd_settings);
     g_clear_object (&self->session_settings);
     g_clear_object (&self->interface_settings);
+    g_clear_object (&self->vibeos_settings);
     g_clear_pointer (&self->devices, g_ptr_array_unref);
     g_clear_object (&self->up_client);
     g_clear_object (&self->iio_proxy);
@@ -1190,6 +1234,7 @@ cc_power_panel_class_init (CcPowerPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcPowerPanel, suspend_on_ac_switch_row);
     gtk_widget_class_bind_template_child (widget_class, CcPowerPanel, suspend_on_ac_group);
     gtk_widget_class_bind_template_child (widget_class, CcPowerPanel, suspend_notice_group);
+    gtk_widget_class_bind_template_child (widget_class, CcPowerPanel, tap_to_wake_row);
 
     gtk_widget_class_bind_template_callback (widget_class, als_row_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, blank_screen_switch_cb);
@@ -1232,6 +1277,8 @@ cc_power_panel_init (CcPowerPanel *self)
                      "active", G_SETTINGS_BIND_DEFAULT);
 
     setup_general_section (self);
+
+    setup_tap_to_wake_row (self);
 
     /* populate batteries */
     if (self->up_client) {

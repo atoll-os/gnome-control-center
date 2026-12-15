@@ -4457,41 +4457,49 @@ msgstr "Automatisch Energie_sparen"
 msgid "Turn on power saver mode when battery power is low"
 msgstr "Energiesparprofil bei niedrigem Akkustand aktivieren"
 
-#: panels/power/cc-power-panel.blp:205
+#: panels/power/cc-power-panel.blp:206
+msgid "_Tap to Wake"
+msgstr "_Tippen zum Aufwecken"
+
+#: panels/power/cc-power-panel.blp:207
+msgid "Wake the screen with a double tap"
+msgstr "Bildschirm mit einem Doppeltipp aufwecken"
+
+#: panels/power/cc-power-panel.blp:212
 msgid "Automatic Screen _Blank"
 msgstr "Automatische _Bildschirmabdunklung"
 
-#: panels/power/cc-power-panel.blp:206
+#: panels/power/cc-power-panel.blp:213
 msgid "Turn the screen off after a period of inactivity"
 msgstr "Bildschirm bei Inaktivität nach einiger Zeit ausschalten"
 
-#: panels/power/cc-power-panel.blp:212
+#: panels/power/cc-power-panel.blp:219
 msgid "D_elay"
 msgstr "V_erzögerung"
 
-#: panels/power/cc-power-panel.blp:221
+#: panels/power/cc-power-panel.blp:228
 msgid "Automatic Suspend"
 msgstr "Automatisch in Bereitschaft gehen"
 
 # Ich würde das »Wenn« weglassen.  - jb
 # Es geht darum, unter welchen Bedingungen in Suspend-Modus gegangen werden soll, insofern passt das "Wenn" gut - ts
-#: panels/power/cc-power-panel.blp:225
+#: panels/power/cc-power-panel.blp:232
 msgid "On Ba_ttery Power"
 msgstr "Wenn im _Akkubetrieb"
 
-#: panels/power/cc-power-panel.blp:232
+#: panels/power/cc-power-panel.blp:239
 msgid "De_lay"
 msgstr "_Verzögerung"
 
-#: panels/power/cc-power-panel.blp:242
+#: panels/power/cc-power-panel.blp:249
 msgid "Whe_n Plugged In"
 msgstr "Wenn _angeschlossen"
 
-#: panels/power/cc-power-panel.blp:249
+#: panels/power/cc-power-panel.blp:256
 msgid "Del_ay"
 msgstr "_Verzögerung"
 
-#: panels/power/cc-power-panel.blp:259
+#: panels/power/cc-power-panel.blp:266
 msgid "Disabling automatic suspend will result in higher power consumption. It is recommended to keep automatic suspend enabled."
 msgstr "Deaktivierte automatische Bereitschaft resultiert in höherem Energieverbrauch. Es wird empfohlen automatische Bereitschaft einzuschalten."
 
