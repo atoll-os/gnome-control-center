@@ -6358,6 +6358,23 @@ msgstr "_Lautstärkestufen"
 msgid "_Alert Sound"
 msgstr "_Warnton"
 
+#: panels/sound/cc-sound-panel.blp:218
+msgid "Vibration"
+msgstr "Vibration"
+
+#: panels/sound/cc-sound-panel.blp:225 panels/sound/cc-sound-panel.blp:246
+msgid "Vibration strength"
+msgstr "Vibrationsstärke"
+
+#: panels/sound/cc-sound-panel.blp:238
+msgid "Vibration _Strength"
+msgstr "Vibrations_stärke"
+
+#: panels/sound/cc-sound-panel.c:222
+msgctxt "haptic strength"
+msgid "%d%%"
+msgstr "%d%%"
+
 #: panels/sound/cc-subwoofer-slider.blp:8
 msgid "Subwoofer"
 msgstr "Subwoofer"
