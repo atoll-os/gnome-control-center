@@ -201,6 +201,13 @@ template $CcPowerPanel: $CcPanel {
             }
 
             Adw.PreferencesGroup blank_screen_group {
+              Adw.SwitchRow tap_to_wake_row {
+                visible: false;
+                title: _("_Tap to Wake");
+                subtitle: _("Wake the screen with a double tap");
+                use-underline: true;
+              }
+
               Adw.SwitchRow blank_screen_switch_row {
                 title: _("Automatic Screen _Blank");
                 subtitle: _("Turn the screen off after a period of inactivity");
