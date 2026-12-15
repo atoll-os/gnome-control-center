@@ -1,0 +1,93 @@
+name: CI
+
+# GNOME Settings (the atoll-os/gnome-control-center fork) is built and tested on every pull request and on every push
+# to atoll-51, so that a patch cannot land without a build. The build runs in a debian:sid container, the same base
+# the packages are built from (atoll/settings/build.sh).
+#
+#   build  installs the build dependencies, configures with meson, compiles and runs the tests
+#   potfiles  checks that po/POTFILES.in lists every translatable file (upstream's own check)
+#
+# The build needs two subprojects that a git checkout of the fork does not have: libgnome-volume-control (a git
+# submodule) and libgxdp (a wrap). Both are fetched here at the commits upstream 51.1 pins, as atoll/settings/build.sh
+# does for the packages.
+on:
+  pull_request:
+  push:
+    branches:
+      - atoll-51
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    container: debian:sid
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the build dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            blueprint-compiler ca-certificates desktop-file-utils gettext git gobject-introspection \
+            gsettings-desktop-schemas-dev gnome-settings-daemon-dev libaccountsservice-dev libadwaita-1-dev \
+            libcolord-dev libcolord-gtk4-dev libcups2-dev libgcr-4-dev libgdk-pixbuf-2.0-dev libglib2.0-dev \
+            libgnome-bg-4-dev libgnome-bluetooth-ui-3.0-dev libgnome-desktop-4-dev libgnome-qr-gtk-4-dev \
+            libgnutls28-dev libgoa-1.0-dev libgoa-backend-1.0-dev libgsound-dev libgtk-4-dev libgtop2-dev \
+            libgudev-1.0-dev libibus-1.0-dev libjson-glib-dev libkrb5-dev libmm-glib-dev libnm-dev libnma-gtk4-dev \
+            libpolkit-gobject-1-dev libpulse-dev libpwquality-dev libsecret-1-dev libsmbclient-dev libsoup-3.0-dev \
+            libudisks2-dev libupower-glib-dev libwacom-dev libxml2-dev libxml2-utils locales meson ninja-build \
+            pkg-config python3-dbusmock shared-mime-info tecla tzdata
+          # the potfiles check sorts with en_US.UTF-8, which the locales package does not generate on its own
+          localedef -i en_US -f UTF-8 en_US.UTF-8
+
+      - name: Fetch the subprojects
+        run: |
+          # the subprojects the build cannot download, each at the commit 51.1 pins
+          subproject() { # NAME URL COMMIT
+            git init -q "/tmp/$1.git"
+            git -C "/tmp/$1.git" fetch -q --depth 1 "$2" "$3"
+            git -C "/tmp/$1.git" -c advice.detachedHead=false checkout -q FETCH_HEAD
+            rm -rf "subprojects/$1"
+            mkdir -p "subprojects/$1"
+            git -C "/tmp/$1.git" archive HEAD | tar -x -C "subprojects/$1"
+          }
+          subproject gvc https://gitlab.gnome.org/GNOME/libgnome-volume-control.git d2442f455844e5292cb4a74ffc66ecc8d7595a9f
+          subproject libgxdp https://gitlab.gnome.org/GNOME/libgxdp.git df896e3412b749947bc6f62a91a1aac8e6b6d19b
+
+      - name: Configure
+        run: meson setup _build --wrap-mode=nodownload
+
+      - name: Compile
+        run: meson compile -C _build
+
+      - name: Test
+        run: meson test -C _build
+
+  potfiles:
+    name: Check po/POTFILES.in
+    runs-on: ubuntu-24.04
+    container: debian:sid
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the locale
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates git locales
+          # the potfiles check sorts with en_US.UTF-8, which the locales package does not generate on its own
+          localedef -i en_US -f UTF-8 en_US.UTF-8
+      - name: Fetch libgnome-volume-control
+        # the check looks at the sources of the subproject, which a checkout of the fork does not have
+        run: |
+          git init -q /tmp/gvc.git
+          git -C /tmp/gvc.git fetch -q --depth 1 https://gitlab.gnome.org/GNOME/libgnome-volume-control.git \
+            d2442f455844e5292cb4a74ffc66ecc8d7595a9f
+          git -C /tmp/gvc.git -c advice.detachedHead=false checkout -q FETCH_HEAD
+          rm -rf subprojects/gvc
+          mkdir -p subprojects/gvc
+          git -C /tmp/gvc.git archive HEAD | tar -x -C subprojects/gvc
+      - name: Check
+        run: ./.gitlab-ci/check-potfiles.sh
