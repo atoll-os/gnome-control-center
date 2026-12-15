@@ -60,6 +60,8 @@ struct _CcSoundPanel {
     CcVolumeSlider *input_volume_slider;
     AdwPreferencesGroup *input_no_devices_group;
     CcListRow *alert_sound_row;
+    AdwPreferencesGroup *sound_mode_group;
+    AdwComboRow *sound_mode_row;
     AdwPreferencesGroup *vibration_group;
     GtkAdjustment *haptic_strength_adjustment;
     GtkWidget *haptic_strength_value_label;
@@ -67,6 +69,8 @@ struct _CcSoundPanel {
     GvcMixerControl *mixer_control;
     GSettings *sound_settings;
     GSettings *feedbackd_settings;
+    gboolean feedbackd_has_profile;
+    gboolean feedbackd_has_haptic_strength;
 };
 
 CC_PANEL_REGISTER (CcSoundPanel, cc_sound_panel)
@@ -79,6 +83,13 @@ enum {
 #define KEY_SOUNDS_SCHEMA "org.gnome.desktop.sound"
 #define KEY_FEEDBACKD_SCHEMA "org.sigxcpu.feedbackd"
 #define KEY_FEEDBACKD_HAPTIC_STRENGTH "max-haptic-strength"
+#define KEY_FEEDBACKD_PROFILE "profile"
+
+/* feedbackd's feedback level, the profile its theme is looked up in. The names are
+ * feedbackd's own, the order is the combo row's: the profile sets an upper limit for
+ * the profiles of the theme, so "full" is sound and vibration, "quiet" is vibration
+ * only and "silent" is neither (the LED only). */
+static const char *const sound_mode_profiles[] = { "full", "quiet", "silent", NULL };
 
 static void
 update_alert_sound_label (CcSoundPanel *self)
@@ -231,11 +242,14 @@ haptic_strength_changed_cb (GtkAdjustment *adjustment, gpointer data)
 /* feedbackd is not on every desktop, and its schema is not on every system that has it:
  * without the schema there is no key to write, so the row stays hidden */
 static GSettings *
-create_feedbackd_settings (void)
+create_feedbackd_settings (gboolean *has_profile, gboolean *has_haptic_strength)
 {
     GSettingsSchemaSource *source;
     GSettingsSchema *schema;
     GSettings *settings = NULL;
+
+    *has_profile = FALSE;
+    *has_haptic_strength = FALSE;
 
     source = g_settings_schema_source_get_default ();
     if (source == NULL)
@@ -243,12 +257,77 @@ create_feedbackd_settings (void)
 
     schema = g_settings_schema_source_lookup (source, KEY_FEEDBACKD_SCHEMA, TRUE);
     if (schema != NULL) {
-        if (g_settings_schema_has_key (schema, KEY_FEEDBACKD_HAPTIC_STRENGTH))
+        *has_profile = g_settings_schema_has_key (schema, KEY_FEEDBACKD_PROFILE);
+        *has_haptic_strength = g_settings_schema_has_key (schema, KEY_FEEDBACKD_HAPTIC_STRENGTH);
+        if (*has_profile || *has_haptic_strength)
             settings = g_settings_new_full (schema, NULL, NULL);
         g_settings_schema_unref (schema);
     }
 
     return settings;
+}
+
+/* the profile as the combo row's index, GTK_INVALID_LIST_POSITION for a profile the
+ * row does not know (feedbackd may add one) */
+static guint
+sound_mode_profile_to_index (const char *profile)
+{
+    guint i;
+
+    for (i = 0; sound_mode_profiles[i] != NULL; i++) {
+        if (g_strcmp0 (sound_mode_profiles[i], profile) == 0)
+            return i;
+    }
+
+    return GTK_INVALID_LIST_POSITION;
+}
+
+/* the combo row's index as the profile, NULL for an index the row does not know */
+static const char *
+sound_mode_index_to_profile (guint index)
+{
+    guint i;
+
+    for (i = 0; sound_mode_profiles[i] != NULL; i++) {
+        if (i == index)
+            return sound_mode_profiles[i];
+    }
+
+    return NULL;
+}
+
+static void
+sound_mode_changed_cb (CcSoundPanel *self)
+{
+    g_autofree char *current = NULL;
+    const char *profile;
+
+    profile = sound_mode_index_to_profile (adw_combo_row_get_selected (self->sound_mode_row));
+    if (profile == NULL)
+        return;
+
+    /* the row follows the profile, so writing it back would be a change of nothing */
+    current = g_settings_get_string (self->feedbackd_settings, KEY_FEEDBACKD_PROFILE);
+    if (g_strcmp0 (current, profile) == 0)
+        return;
+
+    g_settings_set_string (self->feedbackd_settings, KEY_FEEDBACKD_PROFILE, profile);
+}
+
+/* the profile changed elsewhere (the shell's ringer sets it): the row follows */
+static void
+sound_mode_profile_changed_cb (CcSoundPanel *self)
+{
+    g_autofree char *profile = NULL;
+    guint index;
+
+    profile = g_settings_get_string (self->feedbackd_settings, KEY_FEEDBACKD_PROFILE);
+    index = sound_mode_profile_to_index (profile);
+    if (index == GTK_INVALID_LIST_POSITION)
+        return;
+
+    if (adw_combo_row_get_selected (self->sound_mode_row) != index)
+        adw_combo_row_set_selected (self->sound_mode_row, index);
 }
 
 static const char *
@@ -300,6 +379,8 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_volume_slider);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_no_devices_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, alert_sound_row);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_group);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, vibration_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_adjustment);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_value_label);
@@ -307,6 +388,7 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_callback (widget_class, test_output_configuration_button_clicked_cb);
     gtk_widget_class_bind_template_callback (widget_class, volume_levels_activated_cb);
     gtk_widget_class_bind_template_callback (widget_class, alert_sound_activated_cb);
+    gtk_widget_class_bind_template_callback (widget_class, sound_mode_changed_cb);
 
     g_type_ensure (CC_TYPE_BALANCE_SLIDER);
     g_type_ensure (CC_TYPE_DEVICE_COMBO_ROW);
@@ -330,8 +412,17 @@ cc_sound_panel_init (CcSoundPanel *self)
                              G_CALLBACK (allow_amplified_changed_cb), self, G_CONNECT_SWAPPED);
     allow_amplified_changed_cb (self);
 
-    self->feedbackd_settings = create_feedbackd_settings ();
-    if (self->feedbackd_settings != NULL) {
+    self->feedbackd_settings =
+        create_feedbackd_settings (&self->feedbackd_has_profile, &self->feedbackd_has_haptic_strength);
+
+    if (self->feedbackd_has_profile) {
+        g_signal_connect_object (self->feedbackd_settings, "changed::" KEY_FEEDBACKD_PROFILE,
+                                 G_CALLBACK (sound_mode_profile_changed_cb), self, G_CONNECT_SWAPPED);
+        sound_mode_profile_changed_cb (self);
+        gtk_widget_set_visible (GTK_WIDGET (self->sound_mode_group), TRUE);
+    }
+
+    if (self->feedbackd_has_haptic_strength) {
         g_settings_bind_with_mapping (self->feedbackd_settings, KEY_FEEDBACKD_HAPTIC_STRENGTH,
                                       self->haptic_strength_adjustment, "value", G_SETTINGS_BIND_DEFAULT,
                                       haptic_strength_get, haptic_strength_set, NULL, NULL);
