@@ -11,6 +11,7 @@ i18n.merge_file(
 )
 
 ui_sources = files(
+  'cc-alerts-page.blp',
   'cc-app-notifications-page.blp',
   'cc-notifications-panel.blp',
 )
@@ -27,6 +28,7 @@ blueprints = custom_target(
 )
 
 sources = files(
+  'cc-alerts-page.c',
   'cc-notifications-panel.c',
   'cc-app-notifications-page.c'
 )

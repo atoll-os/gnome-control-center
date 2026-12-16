@@ -42,6 +42,18 @@ template $CcNotificationsPanel: $CcPanel {
           }
         }
       }
+
+      Adw.PreferencesGroup {
+        /* The cell broadcast alert levels live in cellbroadcastd's schema, which not every
+         * system has: the row shows only where the schema and its key are there. */
+        Adw.ActionRow alerts_row {
+          title: _("_Emergency Alerts");
+          subtitle: _("Cell broadcast warnings");
+          use-underline: true;
+          activated => $alerts_activated_cb(template);
+          visible: false;
+        }
+      }
     };
   };
 }

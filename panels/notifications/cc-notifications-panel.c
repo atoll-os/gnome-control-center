@@ -26,6 +26,7 @@
 #include <glib/gi18n-lib.h>
 #include <string.h>
 
+#include "cc-alerts-page.h"
 #include "cc-app-notifications-page.h"
 #include "cc-list-row.h"
 #include "cc-notifications-panel.h"
@@ -36,12 +37,18 @@
 #define APP_SCHEMA MASTER_SCHEMA ".application"
 #define APP_PREFIX "/org/gnome/desktop/notifications/application/"
 
+/* The cell broadcast alert levels are cellbroadcastd's: its schema is not on every
+ * system, so the row that shows them is only there where the schema and its key are. */
+#define CBD_SCHEMA "org.freedesktop.cbd"
+#define CBD_LEVELS_KEY "levels"
+
 struct _CcNotificationsPanel {
     CcPanel parent_instance;
 
     GtkListBox *app_listbox;
     AdwSwitchRow *lock_screen_row;
     AdwSwitchRow *dnd_row;
+    AdwActionRow *alerts_row;
 
     GSettings *master_settings;
 
@@ -68,6 +75,7 @@ typedef struct {
 
 static void build_app_store (CcNotificationsPanel *self);
 static void select_app (CcNotificationsPanel *self, GtkListBoxRow *row);
+static void alerts_activated_cb (CcNotificationsPanel *self, AdwActionRow *row);
 static int sort_apps (gconstpointer one, gconstpointer two, gpointer user_data);
 
 CC_PANEL_REGISTER (CcNotificationsPanel, cc_notifications_panel);
@@ -110,6 +118,37 @@ on_perm_store_ready (GObject *source_object, GAsyncResult *res, gpointer user_da
     self->perm_store = proxy;
 }
 
+/* the cell broadcast daemon's schema, when the system has it and it holds the key of
+ * the alert levels. Without it there is nothing to write, so the row stays hidden. */
+static gboolean
+has_cbd_levels (void)
+{
+    GSettingsSchemaSource *source;
+    GSettingsSchema *schema;
+    gboolean has_key = FALSE;
+
+    source = g_settings_schema_source_get_default ();
+    if (source == NULL)
+        return FALSE;
+
+    schema = g_settings_schema_source_lookup (source, CBD_SCHEMA, TRUE);
+    if (schema != NULL) {
+        has_key = g_settings_schema_has_key (schema, CBD_LEVELS_KEY);
+        g_settings_schema_unref (schema);
+    }
+
+    return has_key;
+}
+
+static void
+alerts_activated_cb (CcNotificationsPanel *self, AdwActionRow *row)
+{
+    CcAlertsPage *page;
+
+    page = cc_alerts_page_new ();
+    cc_panel_push_subpage (CC_PANEL (self), ADW_NAVIGATION_PAGE (page));
+}
+
 static void
 cc_notifications_panel_init (CcNotificationsPanel *self)
 {
@@ -124,6 +163,9 @@ cc_notifications_panel_init (CcNotificationsPanel *self)
     g_settings_bind (self->master_settings, "show-banners", self->dnd_row, "active", G_SETTINGS_BIND_INVERT_BOOLEAN);
     g_settings_bind (self->master_settings, "show-in-lock-screen", self->lock_screen_row, "active",
                      G_SETTINGS_BIND_DEFAULT);
+
+    /* the emergency alerts are cellbroadcastd's: the row is there where the daemon is */
+    gtk_widget_set_visible (GTK_WIDGET (self->alerts_row), has_cbd_levels ());
 
     gtk_list_box_set_sort_func (self->app_listbox, (GtkListBoxSortFunc) sort_apps, NULL, NULL);
 
@@ -162,9 +204,11 @@ cc_notifications_panel_class_init (CcNotificationsPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, app_listbox);
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, lock_screen_row);
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, dnd_row);
+    gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, alerts_row);
 
     gtk_widget_class_bind_template_callback (widget_class, cc_util_keynav_propagate_vertical);
     gtk_widget_class_bind_template_callback (widget_class, select_app);
+    gtk_widget_class_bind_template_callback (widget_class, alerts_activated_cb);
 }
 
 static inline GQuark
