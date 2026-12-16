@@ -64,6 +64,17 @@ template $CcKeyboardPanel: $CcPanel {
         }
       }
 
+      Adw.PreferencesGroup word_suggestions_group {
+        title: _("Word Suggestions");
+        visible: false;
+
+        Adw.SwitchRow word_suggestions_row {
+          title: _("Show _word suggestions");
+          subtitle: _("Show suggested words while typing");
+          use-underline: true;
+        }
+      }
+
       Adw.PreferencesGroup {
         title: _("Keyboard Shortcuts");
 
