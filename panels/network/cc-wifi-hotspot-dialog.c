@@ -41,6 +41,7 @@ struct _CcWifiHotspotDialog {
     GtkLabel *name_error_label;
     GtkEntry *password_entry;
     GtkLabel *password_error_label;
+    AdwComboRow *band_row;
     GtkButton *ok_button;
 
     GCancellable *cancellable;
@@ -60,6 +61,11 @@ enum {
 static guint signals[SIGNAL_LAST] = {
     0,
 };
+
+/* The frequency band the hotspot runs on. NetworkManager's "802-11-wireless" setting
+ * takes "a" for 5 GHz and "bg" for 2.4 GHz; leaving it unset lets the device pick the
+ * band itself. The names are NetworkManager's own, the order is the combo row's. */
+static const char *const hotspot_band_values[] = { NULL, "bg", "a", NULL };
 
 static gchar *
 get_random_wpa_key (void)
@@ -150,6 +156,70 @@ get_secrets_cb (GObject *source_object, GAsyncResult *res, gpointer data)
     nm_connection_clear_secrets (self->connection);
 }
 
+/* the band of the connection as the combo row's index, 0 (automatic) for a connection
+ * without a band and for a band the row does not know */
+static guint
+hotspot_band_to_index (const gchar *band)
+{
+    guint i;
+
+    if (band == NULL)
+        return 0;
+
+    for (i = 1; hotspot_band_values[i] != NULL; i++) {
+        if (g_strcmp0 (hotspot_band_values[i], band) == 0)
+            return i;
+    }
+
+    return 0;
+}
+
+static void
+wifi_hotspot_dialog_update_band (CcWifiHotspotDialog *self)
+{
+    NMSettingWireless *setting;
+
+    g_assert (CC_IS_WIFI_HOTSPOT_DIALOG (self));
+
+    if (!self->connection)
+        return;
+
+    setting = nm_connection_get_setting_wireless (self->connection);
+    if (setting == NULL)
+        return;
+
+    adw_combo_row_set_selected (self->band_row,
+                                 hotspot_band_to_index (nm_setting_wireless_get_band (setting)));
+}
+
+static void
+hotspot_band_changed_cb (CcWifiHotspotDialog *self)
+{
+    NMSettingWireless *setting;
+    const gchar *band;
+
+    g_assert (CC_IS_WIFI_HOTSPOT_DIALOG (self));
+
+    /* a hotspot that is not set up yet has no connection to write to; the band is
+     * written when the hotspot is turned on */
+    if (!self->connection)
+        return;
+
+    setting = nm_connection_get_setting_wireless (self->connection);
+    if (setting == NULL)
+        return;
+
+    band = hotspot_band_values[adw_combo_row_get_selected (self->band_row)];
+
+    /* the row follows the connection, so writing it back would be a change of nothing */
+    if (g_strcmp0 (nm_setting_wireless_get_band (setting), band) == 0)
+        return;
+
+    /* libnm has no setter for the band, the property takes it; NULL leaves the band
+     * unset, so that the device picks it */
+    g_object_set (setting, "band", band, NULL);
+}
+
 static void
 wifi_hotspot_dialog_update_entries (CcWifiHotspotDialog *self)
 {
@@ -166,6 +236,8 @@ wifi_hotspot_dialog_update_entries (CcWifiHotspotDialog *self)
         return;
 
     setting = nm_connection_get_setting_wireless (self->connection);
+
+    wifi_hotspot_dialog_update_band (self);
 
     ssid = nm_setting_wireless_get_ssid (setting);
     ssid_text = nm_utils_ssid_to_utf8 (g_bytes_get_data (ssid, NULL), g_bytes_get_size (ssid));
@@ -267,6 +339,7 @@ hotspot_update_wireless_settings (CcWifiHotspotDialog *self)
     NMSettingWireless *setting;
     g_autoptr(GBytes) ssid = NULL;
     const gchar *ssid_text;
+    const gchar *band;
     NMDeviceWifiCapabilities capabilities;
 
     g_assert (CC_IS_WIFI_HOTSPOT_DIALOG (self));
@@ -285,6 +358,11 @@ hotspot_update_wireless_settings (CcWifiHotspotDialog *self)
     ssid_text = gtk_editable_get_text (GTK_EDITABLE (self->name_entry));
     ssid = g_bytes_new (ssid_text, strlen (ssid_text));
     g_object_set (setting, "ssid", ssid, NULL);
+
+    /* the band the row picked: automatic leaves the setting unset, so that the device
+     * picks the band itself */
+    band = hotspot_band_values[adw_combo_row_get_selected (self->band_row)];
+    g_object_set (setting, "band", band, NULL);
 }
 
 static void
@@ -407,10 +485,12 @@ cc_wifi_hotspot_dialog_class_init (CcWifiHotspotDialogClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcWifiHotspotDialog, name_error_label);
     gtk_widget_class_bind_template_child (widget_class, CcWifiHotspotDialog, password_entry);
     gtk_widget_class_bind_template_child (widget_class, CcWifiHotspotDialog, password_error_label);
+    gtk_widget_class_bind_template_child (widget_class, CcWifiHotspotDialog, band_row);
     gtk_widget_class_bind_template_child (widget_class, CcWifiHotspotDialog, ok_button);
 
     gtk_widget_class_bind_template_callback (widget_class, hotspot_entry_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, generate_password_clicked_cb);
+    gtk_widget_class_bind_template_callback (widget_class, hotspot_band_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, on_turn_on_button_clicked_cb);
 }
 
@@ -467,4 +547,7 @@ cc_wifi_hotspot_dialog_set_connection (CcWifiHotspotDialog *self, NMConnection *
     g_return_if_fail (setting);
 
     g_set_object (&self->connection, connection);
+
+    /* the row shows the band of the connection that was set */
+    wifi_hotspot_dialog_update_band (self);
 }
