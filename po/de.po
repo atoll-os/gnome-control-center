@@ -4047,6 +4047,59 @@ msgstr "Firmware fehlt"
 msgid "Cable unplugged"
 msgstr "Kabel nicht angeschlossen"
 
+#: panels/notifications/cc-alerts-page.blp:5
+msgid "Emergency Alerts"
+msgstr "Notfallwarnungen"
+
+#: panels/notifications/cc-alerts-page.blp:13
+msgid "Alerts from the Mobile Network"
+msgstr "Warnungen aus dem Mobilfunknetz"
+
+#: panels/notifications/cc-alerts-page.blp:14
+msgid ""
+"Presidential alerts are always shown. Alerts need a SIM and a modem that "
+"receives them."
+msgstr ""
+"Präsidentielle Warnungen werden immer angezeigt. Warnungen benötigen eine "
+"SIM-Karte und ein Modem, das sie empfängt."
+
+#: panels/notifications/cc-alerts-page.blp:17
+msgid "_Extreme"
+msgstr "_Extrem"
+
+#: panels/notifications/cc-alerts-page.blp:18
+#: panels/notifications/cc-alerts-page.blp:24
+msgid "Threats to life and safety"
+msgstr "Gefahren für Leben und Sicherheit"
+
+#: panels/notifications/cc-alerts-page.blp:23
+msgid "_Severe"
+msgstr "_Schwer"
+
+#: panels/notifications/cc-alerts-page.blp:29
+msgid "_Public Safety"
+msgstr "_Öffentliche Sicherheit"
+
+#: panels/notifications/cc-alerts-page.blp:30
+msgid "What to do in a risky situation"
+msgstr "Was in einer gefährlichen Lage zu tun ist"
+
+#: panels/notifications/cc-alerts-page.blp:35
+msgid "_Amber"
+msgstr "_Gelb"
+
+#: panels/notifications/cc-alerts-page.blp:36
+msgid "Child abduction emergencies"
+msgstr "Notfälle bei Kindesentführungen"
+
+#: panels/notifications/cc-alerts-page.blp:41
+msgid "_Test"
+msgstr "_Test"
+
+#: panels/notifications/cc-alerts-page.blp:42
+msgid "Periodic tests of the alert system"
+msgstr "Regelmäßige Tests des Warnsystems"
+
 # Mit weichen Trennzeichen, die die Stelle einen Textumbruch vorschlagen
 #. Translators: This is the per app switch for message tray usage.
 #: panels/notifications/cc-app-notifications-page.blp:15
@@ -4130,6 +4183,14 @@ msgstr "Benachrichtigungen auf dem Sperrbi_ldschirm"
 #: panels/notifications/cc-notifications-panel.blp:27
 msgid "App Notifications"
 msgstr "Anwendungsbenachrichtigungen"
+
+#: panels/notifications/cc-notifications-panel.blp:50
+msgid "_Emergency Alerts"
+msgstr "_Notfallwarnungen"
+
+#: panels/notifications/cc-notifications-panel.blp:51
+msgid "Cell broadcast warnings"
+msgstr "Cell-Broadcast-Warnungen"
 
 #: panels/notifications/gnome-notifications-panel.desktop.in:3
 msgid "Control which notifications are displayed and what they show"

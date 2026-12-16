@@ -1,0 +1,48 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcAlertsPage: Adw.NavigationPage {
+  title: _("Emergency Alerts");
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        title: _("Alerts from the Mobile Network");
+        description: _("Presidential alerts are always shown. Alerts need a SIM and a modem that receives them.");
+
+        Adw.SwitchRow extreme_row {
+          title: _("_Extreme");
+          subtitle: _("Threats to life and safety");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow severe_row {
+          title: _("_Severe");
+          subtitle: _("Threats to life and safety");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow public_safety_row {
+          title: _("_Public Safety");
+          subtitle: _("What to do in a risky situation");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow amber_row {
+          title: _("_Amber");
+          subtitle: _("Child abduction emergencies");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow test_row {
+          title: _("_Test");
+          subtitle: _("Periodic tests of the alert system");
+          use-underline: true;
+        }
+      }
+    };
+  };
+}
