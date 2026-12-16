@@ -48,6 +48,9 @@ struct _CcKeyboardPanel {
     CcListRow *compose_row;
 
     AdwActionRow *common_shortcuts_row;
+
+    AdwPreferencesGroup *word_suggestions_group;
+    AdwSwitchRow *word_suggestions_row;
 };
 
 CC_PANEL_REGISTER (CcKeyboardPanel, cc_keyboard_panel)
@@ -56,6 +59,11 @@ enum {
     PROP_0,
     PROP_PARAMETERS
 };
+
+/* Atoll's shell reads the keyboard's word suggestions from its own extension schema, which the
+ * shell's package installs. Without it there is no key to write, so the group stays hidden. */
+#define KEY_ATOLL_SHELL_SCHEMA "org.gnome.shell.extensions.atoll"
+#define KEY_ATOLL_SHELL_WORD_SUGGESTIONS "word-suggestions"
 
 static const CcXkbModifier LV3_MODIFIER = {
     "lv3:",
@@ -180,6 +188,8 @@ cc_keyboard_panel_class_init (CcKeyboardPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, alt_chars_row);
     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, compose_row);
     gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, common_shortcuts_row);
+    gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, word_suggestions_group);
+    gtk_widget_class_bind_template_child (widget_class, CcKeyboardPanel, word_suggestions_row);
 
     gtk_widget_class_bind_template_callback (widget_class, alt_chars_row_activated);
     gtk_widget_class_bind_template_callback (widget_class, compose_row_activated);
@@ -209,9 +219,38 @@ translate_switch_input_source (GValue *value, GVariant *variant, gpointer user_d
     return TRUE;
 }
 
+/* Atoll's shell extension schema is not on every system: without it there is no key to write, so
+ * the group stays hidden. */
+static GSettings *
+create_atoll_shell_settings (gboolean *has_word_suggestions)
+{
+    GSettingsSchemaSource *source;
+    GSettingsSchema *schema;
+    GSettings *settings = NULL;
+
+    *has_word_suggestions = FALSE;
+
+    source = g_settings_schema_source_get_default ();
+    if (source == NULL)
+        return NULL;
+
+    schema = g_settings_schema_source_lookup (source, KEY_ATOLL_SHELL_SCHEMA, TRUE);
+    if (schema != NULL) {
+        *has_word_suggestions = g_settings_schema_has_key (schema, KEY_ATOLL_SHELL_WORD_SUGGESTIONS);
+        if (*has_word_suggestions)
+            settings = g_settings_new_full (schema, NULL, NULL);
+        g_settings_schema_unref (schema);
+    }
+
+    return settings;
+}
+
 static void
 cc_keyboard_panel_init (CcKeyboardPanel *self)
 {
+    gboolean has_word_suggestions;
+    GSettings *atoll_shell_settings;
+
     g_resources_register (cc_keyboard_get_resource ());
 
     gtk_widget_init_template (GTK_WIDGET (self));
@@ -232,4 +271,15 @@ cc_keyboard_panel_init (CcKeyboardPanel *self)
     g_settings_bind_with_mapping (self->input_source_settings, "xkb-options", self->compose_row, "secondary-label",
                                   G_SETTINGS_BIND_GET, xcb_modifier_transform_binding_to_label, NULL,
                                   (gpointer) &COMPOSE_MODIFIER, NULL);
+
+    /* "Word Suggestions" section: the on-screen keyboard's strip of suggested words, which Atoll's
+     * shell fills from VibeOS's word lists */
+    atoll_shell_settings = create_atoll_shell_settings (&has_word_suggestions);
+    if (has_word_suggestions) {
+        g_settings_bind (atoll_shell_settings, KEY_ATOLL_SHELL_WORD_SUGGESTIONS, self->word_suggestions_row,
+                         "active", G_SETTINGS_BIND_DEFAULT);
+        gtk_widget_set_visible (GTK_WIDGET (self->word_suggestions_group), TRUE);
+    }
+
+    g_clear_object (&atoll_shell_settings);
 }

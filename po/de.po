@@ -2232,7 +2232,19 @@ msgstr "Taste für a_lternative Zeichen"
 msgid "_Compose Key"
 msgstr "_Compose-Taste"
 
-#: panels/keyboard/cc-keyboard-panel.blp:68 panels/keyboard/cc-keyboard-shortcut-page.blp:5
+#: panels/keyboard/cc-keyboard-panel.blp:68
+msgid "Word Suggestions"
+msgstr "Wortvorschläge"
+
+#: panels/keyboard/cc-keyboard-panel.blp:72
+msgid "Show _word suggestions"
+msgstr "Wortvorschläge _anzeigen"
+
+#: panels/keyboard/cc-keyboard-panel.blp:73
+msgid "Show suggested words while typing"
+msgstr "Während der Eingabe Wörter vorschlagen"
+
+#: panels/keyboard/cc-keyboard-panel.blp:78 panels/keyboard/cc-keyboard-shortcut-page.blp:5
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
 
