@@ -140,6 +140,36 @@ template $CcWifiHotspotDialog: Adw.Dialog {
             "caption",
           ]
         }
+
+        Label {
+          label: _("Band");
+          halign: end;
+          mnemonic-widget: band_row;
+
+          layout {
+            column: 0;
+            row: 4;
+          }
+        }
+
+        Adw.ComboRow band_row {
+          halign: start;
+          notify::selected => $hotspot_band_changed_cb(template);
+
+          model: StringList {
+            /* Update cc-wifi-hotspot-dialog.c if the order is changed */
+            strings [
+              _("Automatic"),
+              _("2.4 GHz"),
+              _("5 GHz"),
+            ]
+          };
+
+          layout {
+            column: 1;
+            row: 4;
+          }
+        }
       }
     };
   };

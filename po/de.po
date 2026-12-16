@@ -2772,7 +2772,7 @@ msgstr "_Netzwerk-Proxy"
 msgid "C_onfiguration"
 msgstr "_Einrichtung"
 
-#: panels/network/cc-net-proxy-page.blp:54 panels/network/cc-net-proxy-page.c:188 panels/network/connection-editor/ip4-page.blp:176 panels/network/connection-editor/ip4-page.blp:268 panels/network/connection-editor/ip6-page.blp:36 panels/network/connection-editor/ip6-page.blp:187 panels/network/connection-editor/ip6-page.blp:279
+#: panels/network/cc-net-proxy-page.blp:54 panels/network/cc-net-proxy-page.c:188 panels/network/cc-wifi-hotspot-dialog.blp:162 panels/network/connection-editor/ip4-page.blp:176 panels/network/connection-editor/ip4-page.blp:268 panels/network/connection-editor/ip6-page.blp:36 panels/network/connection-editor/ip6-page.blp:187 panels/network/connection-editor/ip6-page.blp:279
 #: panels/wacom/cc-wacom-page.c:634
 msgid "Automatic"
 msgstr "Automatisch"
@@ -2927,26 +2927,30 @@ msgstr "Zufallspasswort generieren"
 msgid "Autogenerate Password"
 msgstr "Passwort automatisch generieren"
 
+#: panels/network/cc-wifi-hotspot-dialog.blp:145
+msgid "Band"
+msgstr "Band"
+
 #. TRANSLATORS: ‘%s’ is a Wi-Fi Network(SSID) name
-#: panels/network/cc-wifi-hotspot-dialog.c:114
+#: panels/network/cc-wifi-hotspot-dialog.c:120
 #, c-format
 msgid "Turning on the hotspot will disconnect from %s, and it will not be possible to access the internet through Wi-Fi."
 msgstr "Wenn der Hotspot eingeschaltet wird, werden Sie von %s getrennt und können nicht auf das Internet mittels WLAN zugreifen."
 
-#: panels/network/cc-wifi-hotspot-dialog.c:215
+#: panels/network/cc-wifi-hotspot-dialog.c:287
 msgid "Network name cannot be empty"
 msgstr "Netzwerkname darf nicht leer sein"
 
 #. SSID length needs to be in the 1-32 byte range
-#: panels/network/cc-wifi-hotspot-dialog.c:219
+#: panels/network/cc-wifi-hotspot-dialog.c:291
 msgid "Network name is too long"
 msgstr "Netzwerkname ist zu lang"
 
-#: panels/network/cc-wifi-hotspot-dialog.c:234
+#: panels/network/cc-wifi-hotspot-dialog.c:306
 msgid "Must have a minimum of 8 characters"
 msgstr "Erfordert mindestens 8 Zeichen"
 
-#: panels/network/cc-wifi-hotspot-dialog.c:240
+#: panels/network/cc-wifi-hotspot-dialog.c:312
 #, c-format
 msgid "Must have a maximum of %d character"
 msgid_plural "Must have a maximum of %d characters"
@@ -3163,11 +3167,11 @@ msgstr "5 GHz / 6 GHz"
 msgid "2.4 GHz / 5 GHz"
 msgstr "2.4 GHz / 5 GHz"
 
-#: panels/network/connection-editor/ce-page-details.c:332
+#: panels/network/cc-wifi-hotspot-dialog.blp:163 panels/network/connection-editor/ce-page-details.c:332
 msgid "2.4 GHz"
 msgstr "2.4 GHz"
 
-#: panels/network/connection-editor/ce-page-details.c:334
+#: panels/network/cc-wifi-hotspot-dialog.blp:164 panels/network/connection-editor/ce-page-details.c:334
 msgid "5 GHz"
 msgstr "5 GHz"
 
