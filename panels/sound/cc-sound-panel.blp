@@ -212,6 +212,20 @@ template $CcSoundPanel: $CcPanel {
           show-arrow: true;
           activated => $alert_sound_activated_cb(template);
         }
+
+        Adw.SwitchRow charging_sounds_row {
+          title: _("Char_ging Sounds");
+          subtitle: _("Play a sound when the charger is connected or disconnected");
+          use-underline: true;
+          visible: false;
+        }
+
+        Adw.SwitchRow lock_sounds_row {
+          title: _("Loc_k Sounds");
+          subtitle: _("Play a sound when the screen is locked or unlocked");
+          use-underline: true;
+          visible: false;
+        }
       }
 
       Adw.PreferencesGroup sound_mode_group {
