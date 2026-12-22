@@ -60,6 +60,8 @@ struct _CcSoundPanel {
     CcVolumeSlider *input_volume_slider;
     AdwPreferencesGroup *input_no_devices_group;
     CcListRow *alert_sound_row;
+    AdwSwitchRow *charging_sounds_row;
+    AdwSwitchRow *lock_sounds_row;
     AdwPreferencesGroup *sound_mode_group;
     AdwComboRow *sound_mode_row;
     AdwPreferencesGroup *vibration_group;
@@ -84,6 +86,9 @@ enum {
 #define KEY_FEEDBACKD_SCHEMA "org.sigxcpu.feedbackd"
 #define KEY_FEEDBACKD_HAPTIC_STRENGTH "max-haptic-strength"
 #define KEY_FEEDBACKD_PROFILE "profile"
+#define KEY_ATOLL_SHELL_SCHEMA "org.gnome.shell.extensions.atoll"
+#define KEY_ATOLL_SHELL_CHARGING_SOUNDS "charging-sounds"
+#define KEY_ATOLL_SHELL_LOCK_SOUNDS "lock-sounds"
 
 /* feedbackd's feedback level, the profile its theme is looked up in. The names are
  * feedbackd's own, the order is the combo row's: the profile sets an upper limit for
@@ -267,6 +272,38 @@ create_feedbackd_settings (gboolean *has_profile, gboolean *has_haptic_strength)
     return settings;
 }
 
+/* Atoll's shell extension plays the lock sounds and turns the charger's off. Its schema is not on
+ * every system, and an older one lacks the keys: a row without its key stays hidden */
+static void
+bind_atoll_shell_switch (GSettingsSchema *schema, GSettings *settings, const char *key, AdwSwitchRow *row)
+{
+    if (!g_settings_schema_has_key (schema, key))
+        return;
+
+    g_settings_bind (settings, key, row, "active", G_SETTINGS_BIND_DEFAULT);
+    gtk_widget_set_visible (GTK_WIDGET (row), TRUE);
+}
+
+static void
+setup_atoll_shell_rows (CcSoundPanel *self)
+{
+    GSettingsSchemaSource *source;
+    g_autoptr (GSettingsSchema) schema = NULL;
+    g_autoptr (GSettings) settings = NULL;
+
+    source = g_settings_schema_source_get_default ();
+    if (source == NULL)
+        return;
+
+    schema = g_settings_schema_source_lookup (source, KEY_ATOLL_SHELL_SCHEMA, TRUE);
+    if (schema == NULL)
+        return;
+
+    settings = g_settings_new_full (schema, NULL, NULL);
+    bind_atoll_shell_switch (schema, settings, KEY_ATOLL_SHELL_CHARGING_SOUNDS, self->charging_sounds_row);
+    bind_atoll_shell_switch (schema, settings, KEY_ATOLL_SHELL_LOCK_SOUNDS, self->lock_sounds_row);
+}
+
 /* the profile as the combo row's index, GTK_INVALID_LIST_POSITION for a profile the
  * row does not know (feedbackd may add one) */
 static guint
@@ -379,6 +416,8 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_volume_slider);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_no_devices_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, alert_sound_row);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, charging_sounds_row);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, lock_sounds_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, vibration_group);
@@ -431,6 +470,8 @@ cc_sound_panel_init (CcSoundPanel *self)
         haptic_strength_changed_cb (self->haptic_strength_adjustment, self);
         gtk_widget_set_visible (GTK_WIDGET (self->vibration_group), TRUE);
     }
+
+    setup_atoll_shell_rows (self);
 
     self->mixer_control = gvc_mixer_control_new ("GNOME Settings");
 

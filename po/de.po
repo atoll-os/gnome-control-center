@@ -6294,7 +6294,7 @@ msgstr "Einen Lautsprecher auswählen"
 msgid "Test Speakers"
 msgstr "Lautsprecher testen"
 
-#: panels/sound/cc-sound-panel.blp:5 panels/sound/cc-sound-panel.blp:229
+#: panels/sound/cc-sound-panel.blp:5 panels/sound/cc-sound-panel.blp:243
 #: panels/sound/gnome-sound-panel.desktop.in:2
 msgid "Sound"
 msgstr "Audio"
@@ -6375,35 +6375,51 @@ msgstr "_Lautstärkestufen"
 msgid "_Alert Sound"
 msgstr "_Warnton"
 
+#: panels/sound/cc-sound-panel.blp:217
+msgid "Char_ging Sounds"
+msgstr "La_degeräusche"
+
 #: panels/sound/cc-sound-panel.blp:218
+msgid "Play a sound when the charger is connected or disconnected"
+msgstr "Einen Klang abspielen, wenn das Ladegerät angeschlossen oder getrennt wird"
+
+#: panels/sound/cc-sound-panel.blp:224
+msgid "Loc_k Sounds"
+msgstr "S_perrgeräusche"
+
+#: panels/sound/cc-sound-panel.blp:225
+msgid "Play a sound when the screen is locked or unlocked"
+msgstr "Einen Klang abspielen, wenn der Bildschirm gesperrt oder entsperrt wird"
+
+#: panels/sound/cc-sound-panel.blp:232
 msgid "Sound mode"
 msgstr "Klangmodus"
 
-#: panels/sound/cc-sound-panel.blp:222
+#: panels/sound/cc-sound-panel.blp:236
 msgid "S_ound mode"
 msgstr "K_langmodus"
 
-#: panels/sound/cc-sound-panel.blp:230
+#: panels/sound/cc-sound-panel.blp:244
 msgid "Vibrate"
 msgstr "Vibrieren"
 
-#: panels/sound/cc-sound-panel.blp:231
+#: panels/sound/cc-sound-panel.blp:245
 msgid "Silent"
 msgstr "Stumm"
 
-#: panels/sound/cc-sound-panel.blp:238
+#: panels/sound/cc-sound-panel.blp:252
 msgid "Vibration"
 msgstr "Vibration"
 
-#: panels/sound/cc-sound-panel.blp:245 panels/sound/cc-sound-panel.blp:266
+#: panels/sound/cc-sound-panel.blp:259 panels/sound/cc-sound-panel.blp:280
 msgid "Vibration strength"
 msgstr "Vibrationsstärke"
 
-#: panels/sound/cc-sound-panel.blp:258
+#: panels/sound/cc-sound-panel.blp:272
 msgid "Vibration _Strength"
 msgstr "Vibrations_stärke"
 
-#: panels/sound/cc-sound-panel.c:222
+#: panels/sound/cc-sound-panel.c:243
 msgctxt "haptic strength"
 msgid "%d%%"
 msgstr "%d%%"
