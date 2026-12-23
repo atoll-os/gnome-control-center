@@ -35,6 +35,7 @@ CcBreakSchedule *cc_break_schedule_new (guint duration_secs, guint interval_secs
 
 char *cc_break_schedule_get_formatted_duration (CcBreakSchedule *self);
 char *cc_break_schedule_get_formatted_interval (CcBreakSchedule *self);
+char *cc_break_schedule_to_string (CcBreakSchedule *self);
 
 gint cc_break_schedule_compare (CcBreakSchedule *a, CcBreakSchedule *b);
 

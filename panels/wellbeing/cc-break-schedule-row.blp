@@ -6,6 +6,7 @@ using Gtk 4.0;
 using Adw 1;
 
 template $CcBreakScheduleRow: Adw.ComboRow {
+  use-subtitle: true;
   factory: SignalListItemFactory {
     setup => $factory_setup_cb();
     bind => $factory_bind_cb();

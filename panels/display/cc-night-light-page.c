@@ -36,7 +36,8 @@ struct _CcNightLightPage {
 
     AdwViewStack *main_stack;
     GtkWidget *night_light_settings;
-    GtkWidget *box_manual;
+    GtkWidget *row_from;
+    GtkWidget *row_to;
     GtkButton *button_from_am;
     GtkButton *button_from_pm;
     GtkButton *button_to_am;
@@ -142,7 +143,8 @@ dialog_update_state (CcNightLightPage *self)
         location_enabled = g_settings_get_boolean (self->settings_location, "enabled");
         automatic = automatic && location_enabled;
 
-        gtk_widget_set_sensitive (self->box_manual, enabled && !automatic);
+        gtk_widget_set_sensitive (self->row_from, enabled && !automatic);
+        gtk_widget_set_sensitive (self->row_to, enabled && !automatic);
 
         gtk_widget_set_sensitive (GTK_WIDGET (self->schedule_type_row), enabled);
         adw_combo_row_set_selected (self->schedule_type_row, automatic ? 0 : 1);
@@ -543,7 +545,8 @@ cc_night_light_page_class_init (CcNightLightPageClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, adjustment_to_minutes);
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, adjustment_color_temperature);
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, night_light_settings);
-    gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, box_manual);
+    gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, row_from);
+    gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, row_to);
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, button_from_am);
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, button_from_pm);
     gtk_widget_class_bind_template_child (widget_class, CcNightLightPage, button_to_am);
