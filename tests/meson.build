@@ -15,6 +15,7 @@ if not libadwaita_is_subproject
 endif
 
 subdir('connection-editor')
+subdir('display')
 subdir('printers')
 subdir('privacy')
 subdir('keyboard')

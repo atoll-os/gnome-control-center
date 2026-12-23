@@ -1,6 +1,6 @@
 /*
- * The Screen Lock page on a phone and on a computer (see test-screen-page.sh): the short delays and the row for the PIN
- * are for the phone only.
+ * The Screen Lock page and the Power panel on a phone and on a computer (see test-screen-page.sh): the short delays and
+ * the row for the PIN are for the phone only.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -11,6 +11,7 @@
 
 #include "panels/common/cc-list-row.h"
 #include "panels/common/cc-number-row.h"
+#include "panels/power/cc-power-panel.h"
 #include "panels/privacy/screen/cc-screen-page.h"
 #include "panels/system/users/cc-password-dialog.h"
 #include "shell/cc-object-storage.h"
@@ -60,10 +61,9 @@ is_phone (void)
 }
 
 static void
-test_blank_delay (void)
+check_blank_delay (CcNumberRow *row)
 {
     g_autoptr (GSettings) session = g_settings_new ("org.gnome.desktop.session");
-    CcNumberRow *row = child ("blank_screen_row");
     guint position;
 
     if (!is_phone ()) {
@@ -82,6 +82,21 @@ test_blank_delay (void)
     g_settings_set_uint (session, "idle-delay", 30);
     g_assert_true (cc_number_row_has_value (row, 30, &position));
     wait_for (adw_combo_row_get_selected (ADW_COMBO_ROW (row)) == position);
+}
+
+static void
+test_blank_delay (void)
+{
+    check_blank_delay (child ("blank_screen_row"));
+}
+
+static void
+test_power_blank_delay (void)
+{
+    GtkWidget *panel = g_object_ref_sink (g_object_new (CC_TYPE_POWER_PANEL, NULL));
+
+    check_blank_delay (CC_NUMBER_ROW (gtk_widget_get_template_child (panel, CC_TYPE_POWER_PANEL, "blank_screen_delay_row")));
+    g_object_unref (panel);
 }
 
 static void
@@ -127,6 +142,7 @@ main (int argc, char **argv)
     gtk_window_present (GTK_WINDOW (window));
 
     g_test_add_func ("/screen-page/blank-delay", test_blank_delay);
+    g_test_add_func ("/power-panel/blank-delay", test_power_blank_delay);
     g_test_add_func ("/screen-page/password", test_password);
 
     return g_test_run ();

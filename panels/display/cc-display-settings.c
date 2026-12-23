@@ -930,7 +930,9 @@ bind_suggest_rotation (AdwSwitchRow *row)
         return FALSE;
 
     settings = g_settings_new_full (schema, NULL, NULL);
-    g_settings_bind (settings, "suggest-rotation", row, "active", G_SETTINGS_BIND_DEFAULT);
+    /* whether it can be used is up to Auto Rotate */
+    g_settings_bind (settings, "suggest-rotation", row, "active",
+                     G_SETTINGS_BIND_DEFAULT | G_SETTINGS_BIND_NO_SENSITIVITY);
 
     return TRUE;
 }
