@@ -23,10 +23,13 @@
 
 #include <adwaita.h>
 #include <glib/gi18n-lib.h>
+#include <gsound.h>
 #include <gvc-mixer-control.h>
+#include <gvc-mixer-sink.h>
 
 #include "cc-alert-chooser-page.h"
 #include "cc-balance-slider.h"
+#include "cc-controlled-sink.h"
 #include "cc-device-combo-row.h"
 #include "cc-fade-slider.h"
 #include "cc-level-bar.h"
@@ -38,6 +41,28 @@
 #include "cc-subwoofer-slider.h"
 #include "cc-volume-levels-page.h"
 #include "cc-volume-slider.h"
+
+/* WirePlumber's role-based policy gives a role a sink with a volume of its own (the names are
+ * those of its media-role-nodes.conf). Without the sink there is no volume to set, and no row. */
+typedef enum {
+    ROLE_VOLUME_RINGTONE,
+    ROLE_VOLUME_ALARM,
+    N_ROLE_VOLUMES
+} RoleVolume;
+
+static const struct {
+    const char *sink_name;
+    const char *media_role;
+    const char *event_id;
+    const char *label;
+} role_volumes[N_ROLE_VOLUMES] = {
+    [ROLE_VOLUME_RINGTONE] = { "input.loopback.sink.role.ringtone", "Ringtone", "phone-incoming-call",
+                               N_("Ringtone Volume") },
+    [ROLE_VOLUME_ALARM] = { "input.loopback.sink.role.alarm", "Alarm", "alarm-clock-elapsed", N_("Alarm Volume") },
+};
+
+/* the policy's sink for everything else, with the media volume */
+#define MEDIA_SINK_NAME "input.loopback.sink.role.multimedia"
 
 struct _CcSoundPanel {
     CcPanel parent_instance;
@@ -53,6 +78,9 @@ struct _CcSoundPanel {
     AdwPreferencesRow *subwoofer_row;
     CcSubwooferSlider *subwoofer_slider;
     AdwPreferencesGroup *output_no_devices_group;
+    AdwPreferencesGroup *role_volumes_group;
+    AdwPreferencesRow *role_volume_rows[N_ROLE_VOLUMES];
+    CcVolumeSlider *role_volume_sliders[N_ROLE_VOLUMES];
     AdwPreferencesGroup *input_group;
     CcLevelBar *input_level_bar;
     CcDeviceComboRow *input_device_combo_row;
@@ -71,6 +99,12 @@ struct _CcSoundPanel {
     GvcMixerControl *mixer_control;
     GSettings *sound_settings;
     GSettings *feedbackd_settings;
+    CcControlledSink *controlled_sink;
+    GvcMixerStream *media_stream;
+    gboolean media_controlled;
+    GSoundContext *sound_context;
+    GCancellable *preview;
+    RoleVolume preview_role;
     gboolean feedbackd_has_profile;
     gboolean feedbackd_has_haptic_strength;
 };
@@ -115,6 +149,11 @@ set_output_stream (CcSoundPanel *self, GvcMixerStream *stream)
 {
     GvcChannelMap *map = NULL;
     gboolean can_fade = FALSE, has_lfe = FALSE;
+
+    /* The media volume may be apart from the output's, which is then not the user's to set. The
+     * sliders are for the media volume while the volume keys and the shell's slider are. */
+    if (stream != NULL && self->media_controlled && self->media_stream != NULL)
+        stream = self->media_stream;
 
     cc_volume_slider_set_stream (self->output_volume_slider, stream, CC_STREAM_TYPE_OUTPUT);
     cc_level_bar_set_stream (self->output_level_bar, stream, CC_STREAM_TYPE_OUTPUT);
@@ -181,6 +220,133 @@ input_device_update_cb (CcSoundPanel *self, guint id)
         stream = gvc_mixer_control_get_stream_from_device (self->mixer_control, device);
 
     set_input_stream (self, stream);
+}
+
+static void
+controlled_sink_changed_cb (CcSoundPanel *self)
+{
+    const char *name = cc_controlled_sink_get_name (self->controlled_sink);
+
+    /* While it rings the keys are for the ringtone, which has a slider of its own here */
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
+        if (g_strcmp0 (name, role_volumes[i].sink_name) == 0)
+            return;
+    }
+
+    self->media_controlled = g_strcmp0 (name, MEDIA_SINK_NAME) == 0;
+    output_device_update_cb (self, 0);
+}
+
+static void
+set_role_volume_stream (CcSoundPanel *self, RoleVolume role, GvcMixerStream *stream)
+{
+    gboolean any = FALSE;
+
+    cc_volume_slider_set_stream (self->role_volume_sliders[role], stream, CC_STREAM_TYPE_OUTPUT);
+    gtk_widget_set_visible (GTK_WIDGET (self->role_volume_rows[role]), stream != NULL);
+
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++)
+        any = any || cc_volume_slider_get_stream (self->role_volume_sliders[i]) != NULL;
+    gtk_widget_set_visible (GTK_WIDGET (self->role_volumes_group), any);
+}
+
+static void
+stream_added_cb (CcSoundPanel *self, guint id)
+{
+    GvcMixerStream *stream = gvc_mixer_control_lookup_stream_id (self->mixer_control, id);
+
+    if (!GVC_IS_MIXER_SINK (stream))
+        return;
+
+    if (g_strcmp0 (gvc_mixer_stream_get_name (stream), MEDIA_SINK_NAME) == 0) {
+        g_set_object (&self->media_stream, stream);
+        cc_controlled_sink_start (self->controlled_sink);
+        output_device_update_cb (self, 0);
+    }
+
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
+        if (g_strcmp0 (gvc_mixer_stream_get_name (stream), role_volumes[i].sink_name) == 0)
+            set_role_volume_stream (self, i, stream);
+    }
+}
+
+static void
+stream_removed_cb (CcSoundPanel *self, guint id)
+{
+    if (self->media_stream != NULL && gvc_mixer_stream_get_id (self->media_stream) == id) {
+        g_clear_object (&self->media_stream);
+        output_device_update_cb (self, 0);
+    }
+
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
+        GvcMixerStream *stream = cc_volume_slider_get_stream (self->role_volume_sliders[i]);
+
+        if (stream != NULL && gvc_mixer_stream_get_id (stream) == id)
+            set_role_volume_stream (self, i, NULL);
+    }
+}
+
+static void
+preview_finished_cb (GObject *object, GAsyncResult *result, gpointer data)
+{
+    g_autoptr (CcSoundPanel) self = data;
+    g_autoptr (GError) error = NULL;
+
+    if (!gsound_context_play_full_finish (GSOUND_CONTEXT (object), result, &error)
+        && !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+        g_warning ("Failed to play the sound for a volume: %s", error->message);
+
+    /* the other volume's may play by now */
+    if (g_task_get_cancellable (G_TASK (result)) == self->preview)
+        g_clear_object (&self->preview);
+}
+
+static gboolean
+phone_is_silent (CcSoundPanel *self)
+{
+    g_autofree char *profile = NULL;
+
+    if (!self->feedbackd_has_profile)
+        return FALSE;
+
+    profile = g_settings_get_string (self->feedbackd_settings, KEY_FEEDBACKD_PROFILE);
+    return g_strcmp0 (profile, "full") != 0;
+}
+
+/* The sound the volume is for, with its role, so it plays through the sink that is being set.
+ * It is not started again while it plays: the slider changes it as it is heard. */
+static void
+role_volume_set_cb (CcSoundPanel *self, CcVolumeSlider *slider)
+{
+    g_autoptr (GError) error = NULL;
+    g_autofree char *theme = NULL;
+    RoleVolume role = slider == self->role_volume_sliders[ROLE_VOLUME_ALARM] ? ROLE_VOLUME_ALARM : ROLE_VOLUME_RINGTONE;
+
+    if (self->preview != NULL && self->preview_role == role)
+        return;
+
+    g_cancellable_cancel (self->preview);
+    g_clear_object (&self->preview);
+
+    /* a phone on silent does not ring here either; an alarm does */
+    if (role == ROLE_VOLUME_RINGTONE && phone_is_silent (self))
+        return;
+
+    if (self->sound_context == NULL)
+        self->sound_context = gsound_context_new (NULL, &error);
+    if (self->sound_context == NULL) {
+        g_warning ("Failed to make sound context: %s", error->message);
+        return;
+    }
+
+    theme = g_settings_get_string (self->sound_settings, "theme-name");
+    self->preview = g_cancellable_new ();
+    self->preview_role = role;
+    gsound_context_play_full (self->sound_context, self->preview, preview_finished_cb, g_object_ref (self),
+                              GSOUND_ATTR_MEDIA_ROLE, role_volumes[role].media_role,
+                              GSOUND_ATTR_EVENT_ID, role_volumes[role].event_id,
+                              GSOUND_ATTR_CANBERRA_XDG_THEME_NAME, theme,
+                              GSOUND_ATTR_CANBERRA_ENABLE, "1", NULL);
 }
 
 static void
@@ -374,13 +540,26 @@ cc_sound_panel_get_help_uri (CcPanel *panel)
 }
 
 static void
+cc_sound_panel_unmap (GtkWidget *widget)
+{
+    CcSoundPanel *self = CC_SOUND_PANEL (widget);
+
+    g_cancellable_cancel (self->preview);
+
+    GTK_WIDGET_CLASS (cc_sound_panel_parent_class)->unmap (widget);
+}
+
+static void
 cc_sound_panel_finalize (GObject *object)
 {
     CcSoundPanel *self = CC_SOUND_PANEL (object);
 
     g_clear_object (&self->mixer_control);
+    g_clear_object (&self->media_stream);
+    g_clear_object (&self->controlled_sink);
     g_clear_object (&self->sound_settings);
     g_clear_object (&self->feedbackd_settings);
+    g_clear_object (&self->sound_context);
 
     G_OBJECT_CLASS (cc_sound_panel_parent_class)->finalize (object);
 }
@@ -395,6 +574,7 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     panel_class->get_help_uri = cc_sound_panel_get_help_uri;
 
     object_class->finalize = cc_sound_panel_finalize;
+    widget_class->unmap = cc_sound_panel_unmap;
 
     gtk_widget_class_set_template_from_resource (widget_class, "/org/gnome/control-center/sound/cc-sound-panel.ui");
 
@@ -409,6 +589,15 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, subwoofer_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, subwoofer_slider);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, output_no_devices_group);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, role_volumes_group);
+    gtk_widget_class_bind_template_child_full (widget_class, "ringtone_volume_row", FALSE,
+                                               G_STRUCT_OFFSET (CcSoundPanel, role_volume_rows[ROLE_VOLUME_RINGTONE]));
+    gtk_widget_class_bind_template_child_full (widget_class, "ringtone_volume_slider", FALSE,
+                                               G_STRUCT_OFFSET (CcSoundPanel, role_volume_sliders[ROLE_VOLUME_RINGTONE]));
+    gtk_widget_class_bind_template_child_full (widget_class, "alarm_volume_row", FALSE,
+                                               G_STRUCT_OFFSET (CcSoundPanel, role_volume_rows[ROLE_VOLUME_ALARM]));
+    gtk_widget_class_bind_template_child_full (widget_class, "alarm_volume_slider", FALSE,
+                                               G_STRUCT_OFFSET (CcSoundPanel, role_volume_sliders[ROLE_VOLUME_ALARM]));
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_level_bar);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, input_device_combo_row);
@@ -428,6 +617,7 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_callback (widget_class, volume_levels_activated_cb);
     gtk_widget_class_bind_template_callback (widget_class, alert_sound_activated_cb);
     gtk_widget_class_bind_template_callback (widget_class, sound_mode_changed_cb);
+    gtk_widget_class_bind_template_callback (widget_class, role_volume_set_cb);
 
     g_type_ensure (CC_TYPE_BALANCE_SLIDER);
     g_type_ensure (CC_TYPE_DEVICE_COMBO_ROW);
@@ -473,17 +663,29 @@ cc_sound_panel_init (CcSoundPanel *self)
 
     setup_atoll_shell_rows (self);
 
+    self->controlled_sink = cc_controlled_sink_new ();
+    g_signal_connect_object (self->controlled_sink, "changed", G_CALLBACK (controlled_sink_changed_cb), self,
+                             G_CONNECT_SWAPPED);
+
     self->mixer_control = gvc_mixer_control_new ("GNOME Settings");
 
     cc_volume_slider_set_mixer_control (self->input_volume_slider, self->mixer_control);
     cc_volume_slider_set_mixer_control (self->output_volume_slider, self->mixer_control);
     cc_subwoofer_slider_set_mixer_control (self->subwoofer_slider, self->mixer_control);
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
+        cc_volume_slider_set_mixer_control (self->role_volume_sliders[i], self->mixer_control);
+        cc_volume_slider_set_label (self->role_volume_sliders[i], _(role_volumes[i].label));
+    }
     cc_device_combo_row_set_mixer_control (self->input_device_combo_row, self->mixer_control, FALSE);
     cc_device_combo_row_set_mixer_control (self->output_device_combo_row, self->mixer_control, TRUE);
 
     g_signal_connect_object (self->mixer_control, "active-input-update", G_CALLBACK (input_device_update_cb), self,
                              G_CONNECT_SWAPPED);
     g_signal_connect_object (self->mixer_control, "active-output-update", G_CALLBACK (output_device_update_cb), self,
+                             G_CONNECT_SWAPPED);
+
+    g_signal_connect_object (self->mixer_control, "stream-added", G_CALLBACK (stream_added_cb), self, G_CONNECT_SWAPPED);
+    g_signal_connect_object (self->mixer_control, "stream-removed", G_CALLBACK (stream_removed_cb), self,
                              G_CONNECT_SWAPPED);
 
     gvc_mixer_control_open (self->mixer_control);

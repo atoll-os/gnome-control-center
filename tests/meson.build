@@ -16,4 +16,5 @@ endif
 
 subdir('printers')
 subdir('keyboard')
+subdir('sound')
 subdir('system')

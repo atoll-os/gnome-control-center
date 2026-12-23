@@ -51,6 +51,7 @@ blueprints = custom_target(
 sources = files(
   'cc-alert-chooser-page.c',
   'cc-balance-slider.c',
+  'cc-controlled-sink.c',
   'cc-device-combo-row.c',
   'cc-fade-slider.c',
   'cc-level-bar.c',
