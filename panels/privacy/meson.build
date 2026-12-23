@@ -89,6 +89,7 @@ cflags += [
 ]
 
 deps = common_deps + [
+  accounts_dep,
   dependency('libgtop-2.0'),
 ]
 

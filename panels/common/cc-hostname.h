@@ -46,4 +46,6 @@ gchar *cc_hostname_get_chassis_type (CcHostname *self);
 
 gboolean cc_hostname_is_vm_chassis (CcHostname *self);
 
+gboolean cc_hostname_is_handset_chassis (CcHostname *self);
+
 G_END_DECLS

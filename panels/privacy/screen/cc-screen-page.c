@@ -21,16 +21,23 @@
  */
 
 #include "cc-screen-page.h"
+#include "cc-hostname.h"
+#include "cc-list-row.h"
 #include "cc-number-row.h"
 
 #include "panels/display/cc-display-config-manager.h"
+#include "panels/system/users/cc-atoll-password.h"
+#include "panels/system/users/cc-password-dialog.h"
 
+#include <act/act.h>
 #include <gio/gdesktopappinfo.h>
+#include <unistd.h>
 
 struct _CcScreenPage {
     AdwNavigationPage parent_instance;
 
     CcDisplayConfigManager *display_config_manager;
+    ActUser *user;
 
     GSettings *lock_settings;
     GSettings *notification_settings;
@@ -40,6 +47,7 @@ struct _CcScreenPage {
     GCancellable *cancellable;
 
     CcNumberRow *blank_screen_row;
+    GtkWidget *password_group;
     CcNumberRow *lock_after_row;
     AdwPreferencesGroup *screen_privacy_group;
     GDBusProxy *usb_proxy;
@@ -101,12 +109,19 @@ cc_screen_page_finalize (GObject *object)
     g_cancellable_cancel (self->cancellable);
     g_clear_object (&self->cancellable);
     g_clear_object (&self->display_config_manager);
+    g_clear_object (&self->user);
     g_clear_object (&self->lock_settings);
     g_clear_object (&self->notification_settings);
     g_clear_object (&self->session_settings);
     g_clear_object (&self->usb_proxy);
 
     G_OBJECT_CLASS (cc_screen_page_parent_class)->finalize (object);
+}
+
+static void
+password_row_activated_cb (CcScreenPage *self)
+{
+    adw_dialog_present (ADW_DIALOG (cc_password_dialog_new (self->user)), GTK_WIDGET (self));
 }
 
 static void
@@ -117,6 +132,7 @@ cc_screen_page_class_init (CcScreenPageClass *klass)
 
     oclass->finalize = cc_screen_page_finalize;
 
+    g_type_ensure (CC_TYPE_LIST_ROW);
     g_type_ensure (CC_TYPE_NUMBER_ROW);
 
     gtk_widget_class_set_template_from_resource (widget_class,
@@ -125,10 +141,22 @@ cc_screen_page_class_init (CcScreenPageClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, automatic_screen_lock_row);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, blank_screen_row);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, lock_after_row);
+    gtk_widget_class_bind_template_child (widget_class, CcScreenPage, password_group);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, privacy_screen_row);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, screen_privacy_group);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, show_notifications_row);
     gtk_widget_class_bind_template_child (widget_class, CcScreenPage, usb_protection_row);
+
+    gtk_widget_class_bind_template_callback (widget_class, password_row_activated_cb);
+}
+
+/* the user's own PIN or password, with the dialog of the Users page. Atoll's helper lets everyone change their own; without
+ * it the row stays hidden and the Users page is the one place for it */
+static void
+update_password_group (CcScreenPage *self)
+{
+    /* the dialog asks the user for its uid, which it has only once it is loaded */
+    gtk_widget_set_visible (self->password_group, act_user_is_loaded (self->user) && cc_atoll_password_available ());
 }
 
 static void
@@ -179,6 +207,11 @@ cc_screen_page_init (CcScreenPage *self)
     g_settings_bind (self->notification_settings, "show-in-lock-screen", self->show_notifications_row, "active",
                      G_SETTINGS_BIND_DEFAULT);
 
+    /* A phone is put away many times a day, a computer is not */
+    if (cc_hostname_is_handset_chassis (cc_hostname_get_default ())) {
+        cc_number_row_add_value (self->blank_screen_row, 15);
+        cc_number_row_add_value (self->blank_screen_row, 30);
+    }
     cc_number_row_bind_settings (self->blank_screen_row, self->session_settings, "idle-delay");
 
     g_settings_bind (self->privacy_settings, "usb-protection", self->usb_protection_row, "active",
@@ -191,6 +224,11 @@ cc_screen_page_init (CcScreenPage *self)
     update_display_config (self);
     g_settings_bind (self->privacy_settings, "privacy-screen", self->privacy_screen_row, "active",
                      G_SETTINGS_BIND_DEFAULT);
+
+    self->user = g_object_ref (act_user_manager_get_user_by_id (act_user_manager_get_default (), getuid ()));
+    g_signal_connect_object (self->user, "notify::is-loaded", G_CALLBACK (update_password_group), self,
+                             G_CONNECT_SWAPPED);
+    update_password_group (self);
 
     g_dbus_proxy_new_for_bus (G_BUS_TYPE_SESSION, G_DBUS_PROXY_FLAGS_NONE, NULL,
                               "org.gnome.SettingsDaemon.UsbProtection", "/org/gnome/SettingsDaemon/UsbProtection",

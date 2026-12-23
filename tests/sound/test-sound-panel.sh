@@ -17,7 +17,8 @@ cleanup() {
     rm -rf "${t:?}"
 }
 trap cleanup EXIT
-mkdir -m 700 "$t/run"
+# pulse, too: pactl and pipewire-pulse both create it, and the server ends when pactl was first
+mkdir -m 700 "$t/run" "$t/run/pulse"
 mkdir -p "$t/schemas" "$t/config/wireplumber/wireplumber.conf.d"
 cp "$2/org.sigxcpu.feedbackd.gschema.xml" "$t/schemas/"
 # the panel's own schemas come from the system

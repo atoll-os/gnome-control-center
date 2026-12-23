@@ -643,6 +643,12 @@ blank_screen_switch_cb (CcPowerPanel *self)
 static void
 setup_blank_screen_rows (CcPowerPanel *self)
 {
+    /* as in the Screen Lock page */
+    if (g_strcmp0 (self->chassis_type, "handset") == 0) {
+        cc_number_row_add_value (self->blank_screen_delay_row, 15);
+        cc_number_row_add_value (self->blank_screen_delay_row, 30);
+    }
+
     if (g_settings_get_uint (self->session_settings, "idle-delay") != 0) {
         /* The handler sets up a GSettings binding */
         adw_switch_row_set_active (self->blank_screen_switch_row, TRUE);

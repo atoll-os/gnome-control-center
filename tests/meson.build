@@ -16,6 +16,7 @@ endif
 
 subdir('connection-editor')
 subdir('printers')
+subdir('privacy')
 subdir('keyboard')
 subdir('sound')
 subdir('system')
