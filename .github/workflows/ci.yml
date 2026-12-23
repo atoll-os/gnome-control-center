@@ -41,7 +41,7 @@ jobs:
             libpolkit-gobject-1-dev libpulse-dev libpwquality-dev libsecret-1-dev libsmbclient-dev libsoup-3.0-dev \
             libudisks2-dev libupower-glib-dev libwacom-dev libxml2-dev libxml2-utils locales meson ninja-build \
             pkg-config python3-dbusmock shared-mime-info tecla tzdata \
-            dbus-daemon libcanberra-pulse pipewire pipewire-pulse pulseaudio-utils sound-theme-freedesktop wireplumber xvfb
+            dbus-daemon libcanberra-pulse pipewire pipewire-pulse pulseaudio-utils sound-theme-freedesktop wireplumber xauth xvfb
           # the potfiles check sorts with en_US.UTF-8, which the locales package does not generate on its own
           localedef -i en_US -f UTF-8 en_US.UTF-8
 

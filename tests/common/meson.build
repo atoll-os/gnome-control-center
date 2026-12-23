@@ -20,3 +20,22 @@ foreach unit: test_units
   )
   test(unit, exe)
 endforeach
+
+# Rows in a phone's width; the display is Xvfb's, so it runs only where xvfb-run and its xauth are
+xvfb_run = find_program('xvfb-run', required: false)
+if xvfb_run.found() and find_program('xauth', required: false).found()
+  test_narrow_rows = executable(
+    'test-narrow-rows',
+    'test-narrow-rows.c',
+    include_directories: [top_inc, common_inc],
+    dependencies: shell_deps + [libtestshell_dep],
+    c_args: cflags,
+  )
+  test(
+    'test-narrow-rows',
+    xvfb_run,
+    args: ['-a', test_narrow_rows],
+    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
+    timeout: 60,
+  )
+endif

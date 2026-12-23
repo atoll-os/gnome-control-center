@@ -103,6 +103,27 @@ cc_break_schedule_get_formatted_interval (CcBreakSchedule *self)
 }
 
 /**
+ * cc_break_schedule_to_string:
+ * @self: a #CcBreakSchedule
+ *
+ * Get the whole schedule as one human readable and translated text, such as
+ * “1 minute / 20 minutes”.
+ *
+ * Returns: (transfer full): human readable and translated schedule
+ */
+char *
+cc_break_schedule_to_string (CcBreakSchedule *self)
+{
+    g_autofree char *duration_str = cc_break_schedule_get_formatted_duration (self);
+    g_autofree char *interval_str = cc_break_schedule_get_formatted_interval (self);
+
+    /* Translators: This separates the duration and interval times when displaying
+     * the selected break schedule on the wellbeing panel. For example,
+     * “1 minute / 20 minutes” to indicate a 1 minute break every 20 minutes. */
+    return g_strconcat (duration_str, _(" / "), interval_str, NULL);
+}
+
+/**
  * cc_break_schedule_compare:
  * @a: a #CcBreakSchedule
  * @b: another #CcBreakSchedule
@@ -199,7 +220,14 @@ cc_break_schedule_row_class_init (CcBreakScheduleRowClass *klass)
 static void
 cc_break_schedule_row_init (CcBreakScheduleRow *self)
 {
+    g_autoptr(GtkExpression) expression = NULL;
+
     gtk_widget_init_template (GTK_WIDGET (self));
+
+    /* The selected schedule is the row's subtitle, where it has the whole width */
+    expression = gtk_cclosure_expression_new (G_TYPE_STRING, NULL, 0, NULL, G_CALLBACK (cc_break_schedule_to_string),
+                                              NULL, NULL);
+    adw_combo_row_set_expression (ADW_COMBO_ROW (self), expression);
 }
 
 static void
