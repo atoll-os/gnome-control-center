@@ -90,9 +90,9 @@ struct _CcSoundPanel {
     CcListRow *alert_sound_row;
     AdwSwitchRow *charging_sounds_row;
     AdwSwitchRow *lock_sounds_row;
-    AdwPreferencesGroup *sound_mode_group;
+    AdwPreferencesGroup *feedback_group;
     AdwComboRow *sound_mode_row;
-    AdwPreferencesGroup *vibration_group;
+    GtkWidget *haptic_strength_row;
     GtkAdjustment *haptic_strength_adjustment;
     GtkWidget *haptic_strength_value_label;
 
@@ -607,9 +607,9 @@ cc_sound_panel_class_init (CcSoundPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, alert_sound_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, charging_sounds_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, lock_sounds_row);
-    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_group);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, feedback_group);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, sound_mode_row);
-    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, vibration_group);
+    gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_row);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_adjustment);
     gtk_widget_class_bind_template_child (widget_class, CcSoundPanel, haptic_strength_value_label);
 
@@ -648,7 +648,7 @@ cc_sound_panel_init (CcSoundPanel *self)
         g_signal_connect_object (self->feedbackd_settings, "changed::" KEY_FEEDBACKD_PROFILE,
                                  G_CALLBACK (sound_mode_profile_changed_cb), self, G_CONNECT_SWAPPED);
         sound_mode_profile_changed_cb (self);
-        gtk_widget_set_visible (GTK_WIDGET (self->sound_mode_group), TRUE);
+        gtk_widget_set_visible (GTK_WIDGET (self->sound_mode_row), TRUE);
     }
 
     if (self->feedbackd_has_haptic_strength) {
@@ -658,8 +658,11 @@ cc_sound_panel_init (CcSoundPanel *self)
         g_signal_connect_object (self->haptic_strength_adjustment, "value-changed",
                                  G_CALLBACK (haptic_strength_changed_cb), self, G_CONNECT_SWAPPED);
         haptic_strength_changed_cb (self->haptic_strength_adjustment, self);
-        gtk_widget_set_visible (GTK_WIDGET (self->vibration_group), TRUE);
+        gtk_widget_set_visible (self->haptic_strength_row, TRUE);
     }
+
+    gtk_widget_set_visible (GTK_WIDGET (self->feedback_group),
+                            self->feedbackd_has_profile || self->feedbackd_has_haptic_strength);
 
     setup_atoll_shell_rows (self);
 
