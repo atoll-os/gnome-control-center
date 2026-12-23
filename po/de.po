@@ -2238,7 +2238,7 @@ msgid "Word Suggestions"
 msgstr "Wortvorschläge"
 
 #: panels/keyboard/cc-keyboard-panel.blp:72
-msgid "Show _word suggestions"
+msgid "Show _Word Suggestions"
 msgstr "Wortvorschläge _anzeigen"
 
 #: panels/keyboard/cc-keyboard-panel.blp:73

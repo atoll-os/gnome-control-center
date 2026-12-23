@@ -363,3 +363,26 @@ cc_shell_model_set_panel_visibility (CcShellModel *self, const gchar *id, CcPane
 
     gtk_list_store_set (GTK_LIST_STORE (self), &iter, COL_VISIBILITY, visibility, -1);
 }
+
+/**
+ * cc_shell_model_set_chassis_type:
+ * @self: a #CcShellModel
+ * @chassis_type: (nullable): the chassis type as hostnamed has it
+ *
+ * Leaves the panels that are about working at a desk to the search on a phone.
+ */
+void
+cc_shell_model_set_chassis_type (CcShellModel *self, const gchar *chassis_type)
+{
+    static const gchar *desk_panels[] = { "color", "multitasking" };
+
+    g_return_if_fail (CC_IS_SHELL_MODEL (self));
+
+    if (g_strcmp0 (chassis_type, "handset") != 0)
+        return;
+
+    for (guint i = 0; i < G_N_ELEMENTS (desk_panels); i++) {
+        if (cc_shell_model_has_panel (self, desk_panels[i]))
+            cc_shell_model_set_panel_visibility (self, desk_panels[i], CC_PANEL_VISIBLE_IN_SEARCH);
+    }
+}

@@ -219,6 +219,27 @@ cc_panel_loader_load_by_name (CcWindow *window, const gchar *name, const gchar *
 
 #endif /* CC_PANEL_LOADER_NO_GTYPES */
 
+#ifndef CC_PANEL_LOADER_NO_GTYPES
+static void
+hostnamed_ready_cb (GObject *source, GAsyncResult *result, gpointer user_data)
+{
+    g_autoptr(CcShellModel) model = CC_SHELL_MODEL (user_data);
+    g_autoptr(GDBusProxy) proxy = NULL;
+    g_autoptr(GVariant) chassis_type = NULL;
+    g_autoptr(GError) error = NULL;
+
+    proxy = g_dbus_proxy_new_for_bus_finish (result, &error);
+    if (proxy == NULL) {
+        g_debug ("No chassis type from hostnamed: %s", error->message);
+        return;
+    }
+
+    chassis_type = g_dbus_proxy_get_cached_property (proxy, "Chassis");
+    if (chassis_type != NULL)
+        cc_shell_model_set_chassis_type (model, g_variant_get_string (chassis_type, NULL));
+}
+#endif
+
 /**
  * cc_panel_loader_fill_model:
  * @model: a #CcShellModel
@@ -278,6 +299,10 @@ cc_panel_loader_fill_model (CcShellModel *model)
         if (panels_vtable[i].static_init_func)
             panels_vtable[i].static_init_func ();
     }
+
+    g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_DO_NOT_CONNECT_SIGNALS, NULL,
+                              "org.freedesktop.hostname1", "/org/freedesktop/hostname1", "org.freedesktop.hostname1",
+                              NULL, hostnamed_ready_cb, g_object_ref (model));
 #endif
 }
 

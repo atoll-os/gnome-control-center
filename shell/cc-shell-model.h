@@ -67,4 +67,6 @@ void cc_shell_model_set_sort_terms (CcShellModel *model, GStrv terms);
 
 void cc_shell_model_set_panel_visibility (CcShellModel *self, const gchar *id, CcPanelVisibility visible);
 
+void cc_shell_model_set_chassis_type (CcShellModel *self, const gchar *chassis_type);
+
 G_END_DECLS
