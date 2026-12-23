@@ -18,6 +18,7 @@
 #include "panels/sound/cc-sound-panel.h"
 #include "panels/sound/cc-volume-slider.h"
 
+#define MEDIA "input.loopback.sink.role.multimedia"
 #define RINGTONE "input.loopback.sink.role.ringtone"
 #define ALARM "input.loopback.sink.role.alarm"
 
@@ -205,6 +206,49 @@ test_panel_left (void)
     gtk_window_present (GTK_WINDOW (window));
 }
 
+/* what WirePlumber says the volume keys are for, "" for the output */
+static void
+control (const char *sink)
+{
+    g_autofree char *value = *sink ? g_strdup_printf ("{ \"name\": \"%s\" }", sink) : g_strdup ("{}");
+    g_autofree char *command =
+        g_strdup_printf ("pw-metadata 0 current.role-based.volume.control '%s' Spa:String:JSON", value);
+
+    g_free (run (command));
+    spin (300);
+}
+
+static void
+test_output_slider (void)
+{
+    g_free (run ("pactl set-sink-volume speaker 100%"));
+    g_free (run ("pactl set-sink-volume " MEDIA " 20%"));
+    wait_for (percent ("output_volume_slider") == 100);
+
+    /* the media volume, as the keys: the output stays as it is */
+    control (MEDIA);
+    g_assert_cmpint (percent ("output_volume_slider"), ==, 20);
+    drag ("output_volume_slider", 25);
+    wait_for (sink_is_at (MEDIA, "25%"));
+    g_assert_true (sink_is_at ("speaker", "100%"));
+
+    /* it rings, and the media volume can still be set */
+    control (RINGTONE);
+    g_assert_cmpint (percent ("output_volume_slider"), ==, 25);
+
+    /* headphones, or a call */
+    control ("");
+    g_assert_cmpint (percent ("output_volume_slider"), ==, 100);
+    control (RINGTONE);
+    g_assert_cmpint (percent ("output_volume_slider"), ==, 100);
+
+    /* the policy ends */
+    control (MEDIA);
+    g_assert_cmpint (percent ("output_volume_slider"), ==, 25);
+    g_free (run ("sh -c \"pactl list short modules | grep role.multimedia | cut -f 1 | xargs pactl unload-module\""));
+    wait_for (percent ("output_volume_slider") == 100);
+}
+
 static void
 test_sinks_gone (void)
 {
@@ -231,6 +275,7 @@ main (int argc, char **argv)
     g_test_add_func ("/sound-panel/changed-elsewhere", test_changed_elsewhere);
     g_test_add_func ("/sound-panel/silent", test_silent);
     g_test_add_func ("/sound-panel/panel-left", test_panel_left);
+    g_test_add_func ("/sound-panel/output-slider", test_output_slider);
     g_test_add_func ("/sound-panel/sinks-gone", test_sinks_gone);
 
     return g_test_run ();

@@ -29,6 +29,7 @@
 
 #include "cc-alert-chooser-page.h"
 #include "cc-balance-slider.h"
+#include "cc-controlled-sink.h"
 #include "cc-device-combo-row.h"
 #include "cc-fade-slider.h"
 #include "cc-level-bar.h"
@@ -59,6 +60,9 @@ static const struct {
                                N_("Ringtone Volume") },
     [ROLE_VOLUME_ALARM] = { "input.loopback.sink.role.alarm", "Alarm", "alarm-clock-elapsed", N_("Alarm Volume") },
 };
+
+/* the policy's sink for everything else, with the media volume */
+#define MEDIA_SINK_NAME "input.loopback.sink.role.multimedia"
 
 struct _CcSoundPanel {
     CcPanel parent_instance;
@@ -95,6 +99,9 @@ struct _CcSoundPanel {
     GvcMixerControl *mixer_control;
     GSettings *sound_settings;
     GSettings *feedbackd_settings;
+    CcControlledSink *controlled_sink;
+    GvcMixerStream *media_stream;
+    gboolean media_controlled;
     GSoundContext *sound_context;
     GCancellable *preview;
     RoleVolume preview_role;
@@ -142,6 +149,11 @@ set_output_stream (CcSoundPanel *self, GvcMixerStream *stream)
 {
     GvcChannelMap *map = NULL;
     gboolean can_fade = FALSE, has_lfe = FALSE;
+
+    /* The media volume may be apart from the output's, which is then not the user's to set. The
+     * sliders are for the media volume while the volume keys and the shell's slider are. */
+    if (stream != NULL && self->media_controlled && self->media_stream != NULL)
+        stream = self->media_stream;
 
     cc_volume_slider_set_stream (self->output_volume_slider, stream, CC_STREAM_TYPE_OUTPUT);
     cc_level_bar_set_stream (self->output_level_bar, stream, CC_STREAM_TYPE_OUTPUT);
@@ -211,6 +223,21 @@ input_device_update_cb (CcSoundPanel *self, guint id)
 }
 
 static void
+controlled_sink_changed_cb (CcSoundPanel *self)
+{
+    const char *name = cc_controlled_sink_get_name (self->controlled_sink);
+
+    /* While it rings the keys are for the ringtone, which has a slider of its own here */
+    for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
+        if (g_strcmp0 (name, role_volumes[i].sink_name) == 0)
+            return;
+    }
+
+    self->media_controlled = g_strcmp0 (name, MEDIA_SINK_NAME) == 0;
+    output_device_update_cb (self, 0);
+}
+
+static void
 set_role_volume_stream (CcSoundPanel *self, RoleVolume role, GvcMixerStream *stream)
 {
     gboolean any = FALSE;
@@ -231,6 +258,12 @@ stream_added_cb (CcSoundPanel *self, guint id)
     if (!GVC_IS_MIXER_SINK (stream))
         return;
 
+    if (g_strcmp0 (gvc_mixer_stream_get_name (stream), MEDIA_SINK_NAME) == 0) {
+        g_set_object (&self->media_stream, stream);
+        cc_controlled_sink_start (self->controlled_sink);
+        output_device_update_cb (self, 0);
+    }
+
     for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
         if (g_strcmp0 (gvc_mixer_stream_get_name (stream), role_volumes[i].sink_name) == 0)
             set_role_volume_stream (self, i, stream);
@@ -240,6 +273,11 @@ stream_added_cb (CcSoundPanel *self, guint id)
 static void
 stream_removed_cb (CcSoundPanel *self, guint id)
 {
+    if (self->media_stream != NULL && gvc_mixer_stream_get_id (self->media_stream) == id) {
+        g_clear_object (&self->media_stream);
+        output_device_update_cb (self, 0);
+    }
+
     for (guint i = 0; i < N_ROLE_VOLUMES; i++) {
         GvcMixerStream *stream = cc_volume_slider_get_stream (self->role_volume_sliders[i]);
 
@@ -517,6 +555,8 @@ cc_sound_panel_finalize (GObject *object)
     CcSoundPanel *self = CC_SOUND_PANEL (object);
 
     g_clear_object (&self->mixer_control);
+    g_clear_object (&self->media_stream);
+    g_clear_object (&self->controlled_sink);
     g_clear_object (&self->sound_settings);
     g_clear_object (&self->feedbackd_settings);
     g_clear_object (&self->sound_context);
@@ -622,6 +662,10 @@ cc_sound_panel_init (CcSoundPanel *self)
     }
 
     setup_atoll_shell_rows (self);
+
+    self->controlled_sink = cc_controlled_sink_new ();
+    g_signal_connect_object (self->controlled_sink, "changed", G_CALLBACK (controlled_sink_changed_cb), self,
+                             G_CONNECT_SWAPPED);
 
     self->mixer_control = gvc_mixer_control_new ("GNOME Settings");
 
