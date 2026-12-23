@@ -216,7 +216,8 @@ msgstr "_Klänge"
 msgid "Reproduce sounds"
 msgstr "Klänge wiedergeben"
 
-#: panels/applications/cc-applications-panel.blp:245 panels/sound/cc-sound-panel.blp:202
+#: panels/applications/cc-applications-panel.blp:245
+#: panels/sound/cc-sound-panel.blp:257
 msgid "Sounds"
 msgstr "Klänge"
 
@@ -6294,7 +6295,7 @@ msgstr "Einen Lautsprecher auswählen"
 msgid "Test Speakers"
 msgstr "Lautsprecher testen"
 
-#: panels/sound/cc-sound-panel.blp:5 panels/sound/cc-sound-panel.blp:243
+#: panels/sound/cc-sound-panel.blp:5 panels/sound/cc-sound-panel.blp:298
 #: panels/sound/gnome-sound-panel.desktop.in:2
 msgid "Sound"
 msgstr "Audio"
@@ -6343,83 +6344,103 @@ msgstr "Ausgabegerät"
 msgid "No Output Devices"
 msgstr "Keine Ausgabegeräte"
 
-#: panels/sound/cc-sound-panel.blp:149 panels/sound/cc-sound-panel.blp:192
+#: panels/sound/cc-sound-panel.blp:204 panels/sound/cc-sound-panel.blp:247
 msgid "Input"
 msgstr "Eingang"
 
-#: panels/sound/cc-sound-panel.blp:158
+#: panels/sound/cc-sound-panel.blp:213
 msgid "_Input Device"
 msgstr "_Eingabegerät"
 
-#: panels/sound/cc-sound-panel.blp:163
+#: panels/sound/cc-sound-panel.blp:218
 msgid "Con_figuration"
 msgstr "Ein_richtung"
 
-#: panels/sound/cc-sound-panel.blp:180
+#: panels/sound/cc-sound-panel.blp:235
 msgid "I_nput Volume"
 msgstr "Ein_gabelautstärke"
 
-#: panels/sound/cc-sound-panel.blp:195
+#: panels/sound/cc-sound-panel.blp:250
 msgid "Input Device"
 msgstr "Eingabegerät"
 
-#: panels/sound/cc-sound-panel.blp:196
+#: panels/sound/cc-sound-panel.blp:251
 msgid "No Input Devices"
 msgstr "Keine Eingabegeräte"
 
-#: panels/sound/cc-sound-panel.blp:205
+#: panels/sound/cc-sound-panel.blp:149
+msgid "Ringtone and Alarm"
+msgstr "Klingelton und Wecker"
+
+#: panels/sound/cc-sound-panel.blp:166
+msgid "_Ringtone"
+msgstr "_Klingelton"
+
+#: panels/sound/cc-sound-panel.blp:191
+msgid "Alar_m"
+msgstr "Wec_ker"
+
+#: panels/sound/cc-sound-panel.c:59
+msgid "Ringtone Volume"
+msgstr "Lautstärke des Klingeltons"
+
+#: panels/sound/cc-sound-panel.c:60
+msgid "Alarm Volume"
+msgstr "Lautstärke des Weckers"
+
+#: panels/sound/cc-sound-panel.blp:260
 msgid "Vo_lume Levels"
 msgstr "_Lautstärkestufen"
 
-#: panels/sound/cc-sound-panel.blp:211
+#: panels/sound/cc-sound-panel.blp:266
 msgid "_Alert Sound"
 msgstr "_Warnton"
 
-#: panels/sound/cc-sound-panel.blp:217
+#: panels/sound/cc-sound-panel.blp:272
 msgid "Char_ging Sounds"
 msgstr "La_degeräusche"
 
-#: panels/sound/cc-sound-panel.blp:218
+#: panels/sound/cc-sound-panel.blp:273
 msgid "Play a sound when the charger is connected or disconnected"
 msgstr "Einen Klang abspielen, wenn das Ladegerät angeschlossen oder getrennt wird"
 
-#: panels/sound/cc-sound-panel.blp:224
+#: panels/sound/cc-sound-panel.blp:279
 msgid "Loc_k Sounds"
 msgstr "S_perrgeräusche"
 
-#: panels/sound/cc-sound-panel.blp:225
+#: panels/sound/cc-sound-panel.blp:280
 msgid "Play a sound when the screen is locked or unlocked"
 msgstr "Einen Klang abspielen, wenn der Bildschirm gesperrt oder entsperrt wird"
 
-#: panels/sound/cc-sound-panel.blp:232
+#: panels/sound/cc-sound-panel.blp:287
 msgid "Sound mode"
 msgstr "Klangmodus"
 
-#: panels/sound/cc-sound-panel.blp:236
+#: panels/sound/cc-sound-panel.blp:291
 msgid "S_ound mode"
 msgstr "K_langmodus"
 
-#: panels/sound/cc-sound-panel.blp:244
+#: panels/sound/cc-sound-panel.blp:299
 msgid "Vibrate"
 msgstr "Vibrieren"
 
-#: panels/sound/cc-sound-panel.blp:245
+#: panels/sound/cc-sound-panel.blp:300
 msgid "Silent"
 msgstr "Stumm"
 
-#: panels/sound/cc-sound-panel.blp:252
+#: panels/sound/cc-sound-panel.blp:307
 msgid "Vibration"
 msgstr "Vibration"
 
-#: panels/sound/cc-sound-panel.blp:259 panels/sound/cc-sound-panel.blp:280
+#: panels/sound/cc-sound-panel.blp:314 panels/sound/cc-sound-panel.blp:335
 msgid "Vibration strength"
 msgstr "Vibrationsstärke"
 
-#: panels/sound/cc-sound-panel.blp:272
+#: panels/sound/cc-sound-panel.blp:327
 msgid "Vibration _Strength"
 msgstr "Vibrations_stärke"
 
-#: panels/sound/cc-sound-panel.c:243
+#: panels/sound/cc-sound-panel.c:371
 msgctxt "haptic strength"
 msgid "%d%%"
 msgstr "%d%%"

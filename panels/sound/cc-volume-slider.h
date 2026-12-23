@@ -33,6 +33,8 @@ void cc_volume_slider_set_stream (CcVolumeSlider *self, GvcMixerStream *stream, 
 
 void cc_volume_slider_set_is_amplified (CcVolumeSlider *self, gboolean is_amplified);
 
+void cc_volume_slider_set_label (CcVolumeSlider *self, const char *label);
+
 GvcMixerStream *cc_volume_slider_get_stream (CcVolumeSlider *self);
 
 G_END_DECLS

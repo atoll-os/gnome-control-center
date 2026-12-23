@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The one key of feedbackd's schema the test needs -->
+<schemalist>
+  <schema id="org.sigxcpu.feedbackd" path="/org/sigxcpu/feedbackd/">
+    <key name="profile" type="s">
+      <default>'full'</default>
+    </key>
+  </schema>
+</schemalist>

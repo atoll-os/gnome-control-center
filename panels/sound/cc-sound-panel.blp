@@ -145,6 +145,61 @@ template $CcSoundPanel: $CcPanel {
         }
       }
 
+      Adw.PreferencesGroup role_volumes_group {
+        title: _("Ringtone and Alarm");
+        visible: false;
+
+        Adw.PreferencesRow ringtone_volume_row {
+          activatable: false;
+          visible: false;
+
+          Box {
+            margin-top: 12;
+            margin-bottom: 12;
+            margin-start: 12;
+            margin-end: 12;
+            spacing: 12;
+
+            Label ringtone_volume_label {
+              ellipsize: end;
+              xalign: 0;
+              label: _("_Ringtone");
+              use-underline: true;
+            }
+
+            $CcVolumeSlider ringtone_volume_slider {
+              hexpand: true;
+              volume-set => $role_volume_set_cb(template);
+            }
+          }
+        }
+
+        Adw.PreferencesRow alarm_volume_row {
+          activatable: false;
+          visible: false;
+
+          Box {
+            margin-top: 12;
+            margin-bottom: 12;
+            margin-start: 12;
+            margin-end: 12;
+            spacing: 12;
+
+            Label alarm_volume_label {
+              ellipsize: end;
+              xalign: 0;
+              label: _("Alar_m");
+              use-underline: true;
+            }
+
+            $CcVolumeSlider alarm_volume_slider {
+              hexpand: true;
+              volume-set => $role_volume_set_cb(template);
+            }
+          }
+        }
+      }
+
       Adw.PreferencesGroup input_group {
         title: _("Input");
         visible: false;
@@ -310,5 +365,7 @@ SizeGroup {
     output_fade_label,
     output_subwoofer_label,
     input_volume_label,
+    ringtone_volume_label,
+    alarm_volume_label,
   ]
 }

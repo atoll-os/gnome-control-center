@@ -35,7 +35,15 @@ struct _CcVolumeSlider {
     CcStreamType type;
     guint notify_volume_handler_id;
     guint notify_is_muted_handler_id;
+    char *label;
 };
+
+enum {
+    VOLUME_SET,
+    LAST_SIGNAL
+};
+
+static guint signals[LAST_SIGNAL] = { 0 };
 
 G_DEFINE_FINAL_TYPE (CcVolumeSlider, cc_volume_slider, GTK_TYPE_WIDGET)
 
@@ -109,6 +117,8 @@ volume_changed_cb (CcVolumeSlider *self)
 
     if (gvc_mixer_stream_set_volume (self->stream, (pa_volume_t) rounded))
         gvc_mixer_stream_push_volume (self->stream);
+
+    g_signal_emit (self, signals[VOLUME_SET], 0);
 }
 
 static void
@@ -193,6 +203,16 @@ cc_volume_slider_dispose (GObject *object)
     G_OBJECT_CLASS (cc_volume_slider_parent_class)->dispose (object);
 }
 
+static void
+cc_volume_slider_finalize (GObject *object)
+{
+    CcVolumeSlider *self = CC_VOLUME_SLIDER (object);
+
+    g_free (self->label);
+
+    G_OBJECT_CLASS (cc_volume_slider_parent_class)->finalize (object);
+}
+
 void
 cc_volume_slider_class_init (CcVolumeSliderClass *klass)
 {
@@ -200,6 +220,11 @@ cc_volume_slider_class_init (CcVolumeSliderClass *klass)
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
 
     object_class->dispose = cc_volume_slider_dispose;
+    object_class->finalize = cc_volume_slider_finalize;
+
+    /* The user moved the slider, as opposed to a volume that changed elsewhere */
+    signals[VOLUME_SET] = g_signal_new ("volume-set", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
+                                        G_TYPE_NONE, 0);
 
     gtk_widget_class_set_template_from_resource (widget_class, "/org/gnome/control-center/sound/cc-volume-slider.ui");
 
@@ -277,8 +302,20 @@ cc_volume_slider_set_stream (CcVolumeSlider *self, GvcMixerStream *stream, CcStr
             g_return_if_reached ();
         }
 
+        if (self->label != NULL)
+            label = self->label;
+
         gtk_accessible_update_property (GTK_ACCESSIBLE (self->volume_scale), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
     }
+}
+
+/* What a screen reader calls the slider, instead of the output's or the input's volume. Set before the stream. */
+void
+cc_volume_slider_set_label (CcVolumeSlider *self, const char *label)
+{
+    g_return_if_fail (CC_IS_VOLUME_SLIDER (self));
+
+    g_set_str (&self->label, label);
 }
 
 GvcMixerStream *
