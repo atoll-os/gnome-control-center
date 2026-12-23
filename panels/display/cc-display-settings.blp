@@ -33,6 +33,15 @@ template $CcDisplaySettings: Box {
       notify::active => $on_auto_orientation_changed_cb(template);
     }
 
+    Adw.SwitchRow suggest_rotation_row {
+      width-request: 100;
+      title: C_("display setting", "Rotation _Button");
+      subtitle: _("Shows a button when the device is turned while Auto Rotate is off");
+      use-underline: true;
+      visible: false;
+      sensitive: bind auto_orientation_row.active inverted;
+    }
+
     Adw.ComboRow orientation_row {
       width-request: 100;
       title: C_("display setting", "_Orientation");
