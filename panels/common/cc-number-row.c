@@ -364,6 +364,44 @@ compare_numbers (CcNumberObject *number_a, CcNumberObject *number_b, CcNumberRow
 }
 
 static void
+value_setup_cb (GtkSignalListItemFactory *factory, GtkListItem *list_item)
+{
+    GtkWidget *label = gtk_label_new (NULL);
+
+    gtk_label_set_xalign (GTK_LABEL (label), 1.0);
+    gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
+    gtk_list_item_set_child (list_item, label);
+}
+
+static void
+value_bind_cb (GtkSignalListItemFactory *factory, GtkListItem *list_item, CcNumberRow *self)
+{
+    GtkExpression *expression = adw_combo_row_get_expression (ADW_COMBO_ROW (self));
+    g_auto(GValue) value = G_VALUE_INIT;
+
+    if (expression != NULL && gtk_expression_evaluate (expression, gtk_list_item_get_item (list_item), &value))
+        gtk_label_set_label (GTK_LABEL (gtk_list_item_get_child (list_item)), g_value_get_string (&value));
+}
+
+/* AdwComboRow's own label for the selected item gives way to the title: in a
+ * narrow window “15 minutes” becomes “15…”. The title can wrap, a number that
+ * is cut says nothing, so the value keeps its width. The list keeps the
+ * default factory. */
+static void
+show_whole_value (CcNumberRow *self)
+{
+    AdwComboRow *row = ADW_COMBO_ROW (self);
+    g_autoptr(GtkListItemFactory) factory = gtk_signal_list_item_factory_new ();
+
+    g_signal_connect (factory, "setup", G_CALLBACK (value_setup_cb), NULL);
+    g_signal_connect_object (factory, "bind", G_CALLBACK (value_bind_cb), self, 0);
+
+    if (adw_combo_row_get_list_factory (row) == NULL)
+        adw_combo_row_set_list_factory (row, adw_combo_row_get_factory (row));
+    adw_combo_row_set_factory (row, factory);
+}
+
+static void
 cc_number_row_constructed (GObject *obj)
 {
     CcNumberRow *self = CC_NUMBER_ROW (obj);
@@ -403,6 +441,8 @@ cc_number_row_constructed (GObject *obj)
             gtk_cclosure_expression_new (G_TYPE_STRING, NULL, 0, NULL, G_CALLBACK (number_to_string_func), NULL, NULL);
         adw_combo_row_set_expression (ADW_COMBO_ROW (self), expression);
     }
+
+    show_whole_value (self);
 
     G_OBJECT_CLASS (cc_number_row_parent_class)->constructed (obj);
 }

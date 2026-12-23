@@ -9,6 +9,7 @@
 #include <adwaita.h>
 #include <glib/gstdio.h>
 
+#include "panels/common/cc-number-row.h"
 #include "panels/wellbeing/cc-break-schedule-row.h"
 #include "panels/wellbeing/cc-screen-time-statistics-row.h"
 
@@ -68,6 +69,26 @@ assert_whole (GtkWidget *row, const char *text)
 
     g_assert_nonnull (label);
     g_assert_false (pango_layout_is_ellipsized (gtk_label_get_layout (GTK_LABEL (label))));
+}
+
+static void
+test_number_row (void)
+{
+    CcNumberRow *row = CC_NUMBER_ROW (cc_number_row_new (CC_NUMBER_VALUE_SECONDS, CC_NUMBER_SORT_ASCENDING));
+    GtkWidget *window;
+
+    cc_number_row_add_value (row, 60);
+    cc_number_row_add_value (row, 720);
+    adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row), "Automatic Screen Lock Delay");
+    adw_action_row_set_subtitle (ADW_ACTION_ROW (row), "Time from screen blank to screen lock");
+    adw_combo_row_set_selected (ADW_COMBO_ROW (row), 1);
+    window = show_row (GTK_WIDGET (row));
+
+    assert_whole (GTK_WIDGET (row), "12 minutes");
+    adw_combo_row_set_selected (ADW_COMBO_ROW (row), 0);
+    assert_whole (GTK_WIDGET (row), "1 minute");
+
+    gtk_window_destroy (GTK_WINDOW (window));
 }
 
 static void
@@ -146,6 +167,7 @@ main (int argc, char **argv)
     g_object_set (gtk_settings_get_default (), "gtk-font-name", "Sans 11", "gtk-xft-dpi", (int) (96 * 1.5 * PANGO_SCALE),
                   NULL);
 
+    g_test_add_func ("/narrow-rows/number", test_number_row);
     g_test_add_func ("/narrow-rows/break-schedule", test_break_schedule_row);
     g_test_add_func ("/narrow-rows/screen-time", test_screen_time_row);
 
