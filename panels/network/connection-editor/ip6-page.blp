@@ -32,69 +32,50 @@ template $CEPageIP6: Adw.Bin {
           ]
         }
 
-        CheckButton automatic_radio {
-          label: _("Automatic");
-          action-name: "ip6page.ip6method";
-          action-target: "'automatic'";
-
-          layout {
-            row: 0;
-            column: 1;
-          }
-        }
-
-        CheckButton dhcp_radio {
-          label: _("Automatic, DHCP only");
-          action-name: "ip6page.ip6method";
-          action-target: "'dhcp'";
-
-          layout {
-            row: 0;
-            column: 2;
-          }
-        }
-
-        CheckButton local_radio {
-          label: _("Link-Local Only");
-          action-name: "ip6page.ip6method";
-          action-target: "'local'";
+        /* next to each other as far as they fit */
+        Adw.WrapBox {
+          child-spacing: 12;
+          line-spacing: 6;
 
           layout {
             row: 1;
-            column: 1;
+            column: 0;
           }
-        }
 
-        CheckButton manual_radio {
-          label: _("Manual");
-          action-name: "ip6page.ip6method";
-          action-target: "'manual'";
-
-          layout {
-            row: 1;
-            column: 2;
+          CheckButton automatic_radio {
+            label: _("Automatic");
+            action-name: "ip6page.ip6method";
+            action-target: "'automatic'";
           }
-        }
 
-        CheckButton disabled_radio {
-          label: _("Disable");
-          action-name: "ip6page.ip6method";
-          action-target: "'disabled'";
-
-          layout {
-            row: 2;
-            column: 1;
+          CheckButton dhcp_radio {
+            label: _("Automatic, DHCP only");
+            action-name: "ip6page.ip6method";
+            action-target: "'dhcp'";
           }
-        }
 
-        CheckButton shared_radio {
-          label: _("Shared to other devices");
-          action-name: "ip6page.ip6method";
-          action-target: "'shared'";
+          CheckButton local_radio {
+            label: _("Link-Local Only");
+            action-name: "ip6page.ip6method";
+            action-target: "'local'";
+          }
 
-          layout {
-            row: 2;
-            column: 2;
+          CheckButton manual_radio {
+            label: _("Manual");
+            action-name: "ip6page.ip6method";
+            action-target: "'manual'";
+          }
+
+          CheckButton disabled_radio {
+            label: _("Disable");
+            action-name: "ip6page.ip6method";
+            action-target: "'disabled'";
+          }
+
+          CheckButton shared_radio {
+            label: _("Shared to other devices");
+            action-name: "ip6page.ip6method";
+            action-target: "'shared'";
           }
         }
 
@@ -103,9 +84,8 @@ template $CEPageIP6: Adw.Bin {
           spacing: 6;
 
           layout {
-            row: 3;
+            row: 2;
             column: 0;
-            column-span: 3;
           }
 
           Box address_box {
@@ -210,6 +190,7 @@ template $CEPageIP6: Adw.Bin {
             Label dns_multiple_help {
               xalign: 0;
               label: _("Separate IP addresses with commas");
+              wrap: true;
 
               styles [
                 "dim-label",
@@ -247,6 +228,7 @@ template $CEPageIP6: Adw.Bin {
             Label dns_search_help {
               xalign: 0;
               label: _("Separate search domains with commas");
+              wrap: true;
 
               styles [
                 "dim-label",
@@ -346,8 +328,19 @@ template $CEPageIP6: Adw.Bin {
             }
 
             CheckButton never_default_check {
-              label: _("Use this connection _only for resources on its network");
-              use-underline: true;
+              child: Label never_default_label {
+                xalign: 0;
+                label: _("Use this connection _only for resources on its network");
+                wrap: true;
+                use-underline: true;
+                mnemonic-widget: never_default_check;
+              };
+
+              accessibility {
+                labelled-by: [
+                  never_default_label,
+                ];
+              }
             }
           }
         }

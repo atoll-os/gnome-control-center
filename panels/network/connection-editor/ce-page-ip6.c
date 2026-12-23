@@ -231,7 +231,8 @@ add_address_row (CEPageIP6 *self, const gchar *address, const gchar *network, co
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_address_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "address", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), address);
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->address_address_label, NULL, -1);
@@ -242,7 +243,8 @@ add_address_row (CEPageIP6 *self, const gchar *address, const gchar *network, co
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_address_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "prefix", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), network);
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->address_prefix_label, NULL, -1);
@@ -253,7 +255,8 @@ add_address_row (CEPageIP6 *self, const gchar *address, const gchar *network, co
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_address_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "gateway", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), gateway ? gateway : "");
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->address_gateway_label, NULL, -1);
@@ -390,7 +393,8 @@ add_route_row (CEPageIP6 *self, const gchar *address, const gchar *prefix, const
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_routes_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "address", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), address);
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->routes_address_label, NULL, -1);
@@ -403,7 +407,8 @@ add_route_row (CEPageIP6 *self, const gchar *address, const gchar *prefix, const
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_routes_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "prefix", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), prefix ? prefix : "");
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->routes_prefix_label, NULL, -1);
@@ -416,7 +421,8 @@ add_route_row (CEPageIP6 *self, const gchar *address, const gchar *prefix, const
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_routes_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "gateway", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), gateway);
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 16);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 4);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 16);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->routes_gateway_label, NULL, -1);
@@ -429,7 +435,8 @@ add_route_row (CEPageIP6 *self, const gchar *address, const gchar *prefix, const
     g_signal_connect_object (widget, "activate", G_CALLBACK (ensure_empty_routes_row), self, G_CONNECT_SWAPPED);
     g_object_set_data (G_OBJECT (row), "metric", widget);
     gtk_editable_set_text (GTK_EDITABLE (widget), metric ? metric : "");
-    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 5);
+    gtk_editable_set_width_chars (GTK_EDITABLE (widget), 3);
+    gtk_editable_set_max_width_chars (GTK_EDITABLE (widget), 5);
     gtk_widget_set_hexpand (widget, TRUE);
     gtk_accessible_update_relation (GTK_ACCESSIBLE (widget), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                     self->routes_prefix_label, NULL, -1);

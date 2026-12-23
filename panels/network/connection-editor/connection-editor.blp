@@ -1,11 +1,9 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $NetConnectionEditor: Adw.Window {
-  destroy-with-parent: true;
-  modal: true;
-  width-request: 360;
-  height-request: 294;
+template $NetConnectionEditor: Adw.Dialog {
+  content-width: 550;
+  content-height: 600;
 
   Adw.ToolbarView {
     [top]
@@ -15,6 +13,7 @@ template $NetConnectionEditor: Adw.Window {
 
       Button cancel_button {
         label: _("_Cancel");
+        can-shrink: true;
         use-underline: true;
         clicked => $cancel_clicked_cb(template);
       }
@@ -22,6 +21,7 @@ template $NetConnectionEditor: Adw.Window {
       [end]
       Button apply_button {
         label: _("_Apply");
+        can-shrink: true;
         use-underline: true;
         clicked => $apply_clicked_cb(template);
 
@@ -40,6 +40,7 @@ template $NetConnectionEditor: Adw.Window {
 
         Notebook notebook {
           show-border: false;
+          scrollable: true;
         }
 
         Box add_connection_box {

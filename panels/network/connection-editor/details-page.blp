@@ -15,6 +15,10 @@ template $CEPageDetails: Adw.Bin {
       column-spacing: 12;
 
       Label strength_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Signal Strength");
         mnemonic-widget: strength_label;
@@ -48,6 +52,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label speed_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Link speed");
         mnemonic-widget: speed_label;
@@ -81,6 +89,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label security_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Security");
         mnemonic-widget: security_label;
@@ -98,6 +110,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label ipv4_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("IPv4 Address");
         mnemonic-widget: ipv4_label;
@@ -115,6 +131,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label ipv6_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("IPv6 Address");
         mnemonic-widget: ipv6_label;
@@ -132,6 +152,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label mac_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Hardware Address");
         mnemonic-widget: mac_label;
@@ -149,6 +173,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label freq_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Supported Frequencies");
         mnemonic-widget: freq_label;
@@ -166,6 +194,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label route_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Default Route");
         mnemonic-widget: route_label;
@@ -183,6 +215,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label dns4_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         yalign: 0;
         label: _("DNS");
@@ -201,6 +237,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label dns6_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         yalign: 0;
         label: _("DNS");
@@ -219,6 +259,10 @@ template $CEPageDetails: Adw.Bin {
       }
 
       Label last_used_heading_label {
+        wrap: true;
+        wrap-mode: word_char;
+        width-chars: 16;
+        justify: right;
         xalign: 1;
         label: _("Last Used");
         mnemonic-widget: last_used_label;
@@ -289,7 +333,8 @@ template $CEPageDetails: Adw.Bin {
         selectable: true;
         hexpand: true;
         max-width-chars: 50;
-        ellipsize: end;
+        wrap: true;
+        wrap-mode: char;
 
         layout {
           column: 1;
@@ -396,8 +441,19 @@ template $CEPageDetails: Adw.Bin {
       }
 
       CheckButton all_user_check {
-        label: _("Make available to _other users");
-        use-underline: true;
+        child: Label all_user_label {
+          xalign: 0;
+          label: _("Make available to _other users");
+          wrap: true;
+          use-underline: true;
+          mnemonic-widget: all_user_check;
+        };
+
+        accessibility {
+          labelled-by: [
+            all_user_label,
+          ];
+        }
 
         layout {
           column: 0;
