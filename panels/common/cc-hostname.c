@@ -208,3 +208,14 @@ cc_hostname_is_vm_chassis (CcHostname *self)
     chassis_type = cc_hostname_get_chassis_type (self);
     return g_strcmp0 (chassis_type, "vm") == 0;
 }
+
+gboolean
+cc_hostname_is_handset_chassis (CcHostname *self)
+{
+    g_autofree gchar *chassis_type = NULL;
+
+    g_return_val_if_fail (CC_IS_HOSTNAME (self), FALSE);
+
+    chassis_type = cc_hostname_get_chassis_type (self);
+    return g_strcmp0 (chassis_type, "handset") == 0;
+}

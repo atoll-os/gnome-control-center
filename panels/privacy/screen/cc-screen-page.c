@@ -21,6 +21,7 @@
  */
 
 #include "cc-screen-page.h"
+#include "cc-hostname.h"
 #include "cc-number-row.h"
 
 #include "panels/display/cc-display-config-manager.h"
@@ -179,6 +180,11 @@ cc_screen_page_init (CcScreenPage *self)
     g_settings_bind (self->notification_settings, "show-in-lock-screen", self->show_notifications_row, "active",
                      G_SETTINGS_BIND_DEFAULT);
 
+    /* A phone is put away many times a day, a computer is not */
+    if (cc_hostname_is_handset_chassis (cc_hostname_get_default ())) {
+        cc_number_row_add_value (self->blank_screen_row, 15);
+        cc_number_row_add_value (self->blank_screen_row, 30);
+    }
     cc_number_row_bind_settings (self->blank_screen_row, self->session_settings, "idle-delay");
 
     g_settings_bind (self->privacy_settings, "usb-protection", self->usb_protection_row, "active",
