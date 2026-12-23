@@ -652,8 +652,7 @@ create_connection_cb (CcNetworkPanel *self)
     NetConnectionEditor *editor;
 
     editor = net_connection_editor_new (NULL, NULL, NULL, self->client);
-    gtk_window_set_transient_for (GTK_WINDOW (editor), GTK_WINDOW (gtk_widget_get_native (GTK_WIDGET (self))));
-    gtk_window_present (GTK_WINDOW (editor));
+    adw_dialog_present (ADW_DIALOG (editor), GTK_WIDGET (self));
 }
 
 static void

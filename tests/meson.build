@@ -14,6 +14,7 @@ if not libadwaita_is_subproject
   subdir('interactive-panels')
 endif
 
+subdir('connection-editor')
 subdir('printers')
 subdir('keyboard')
 subdir('sound')

@@ -127,10 +127,9 @@ options_button_clicked_cb (NetDeviceBluetooth *self)
     connection = net_device_get_find_connection (self->client, self->device);
 
     editor = net_connection_editor_new (connection, self->device, NULL, self->client);
-    gtk_window_set_transient_for (GTK_WINDOW (editor), GTK_WINDOW (gtk_widget_get_native (GTK_WIDGET (self))));
     net_connection_editor_set_title (editor, _("Bluetooth"));
     g_signal_connect_object (editor, "done", G_CALLBACK (editor_done), self, G_CONNECT_SWAPPED);
-    gtk_window_present (GTK_WINDOW (editor));
+    adw_dialog_present (ADW_DIALOG (editor), GTK_WIDGET (self));
 }
 
 static void

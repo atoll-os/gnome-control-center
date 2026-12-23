@@ -49,7 +49,7 @@ enum {
 static guint signals[LAST_SIGNAL] = { 0 };
 
 struct _NetConnectionEditor {
-    AdwWindow parent;
+    AdwDialog parent;
 
     GtkBox *add_connection_box;
     AdwBin *add_connection_frame;
@@ -74,9 +74,12 @@ struct _NetConnectionEditor {
     NMClientPermissionResult can_modify;
 
     gboolean title_set;
+
+    /* the changes are on their way to NetworkManager, DONE comes with its answer */
+    gboolean applying;
 };
 
-G_DEFINE_FINAL_TYPE (NetConnectionEditor, net_connection_editor, ADW_TYPE_WINDOW)
+G_DEFINE_FINAL_TYPE (NetConnectionEditor, net_connection_editor, ADW_TYPE_DIALOG)
 
 /* Used as both GSettings keys and GObject data tags */
 #define IGNORE_CA_CERT_TAG "ignore-ca-cert"
@@ -164,24 +167,18 @@ eap_method_ca_cert_ignore_load (NMConnection *connection)
 static void page_changed (NetConnectionEditor *self);
 
 static void
-cancel_editing (NetConnectionEditor *self)
+net_connection_editor_closed (AdwDialog *dialog)
 {
-    g_signal_emit (self, signals[DONE], 0, FALSE);
-    gtk_window_destroy (GTK_WINDOW (self));
-}
+    NetConnectionEditor *self = NET_CONNECTION_EDITOR (dialog);
 
-static gboolean
-net_connection_editor_close_request (GtkWindow *window)
-{
-    cancel_editing (NET_CONNECTION_EDITOR (window));
-
-    return GTK_WINDOW_CLASS (net_connection_editor_parent_class)->close_request (window);
+    if (!self->applying)
+        g_signal_emit (self, signals[DONE], 0, FALSE);
 }
 
 static void
 cancel_clicked_cb (NetConnectionEditor *self)
 {
-    cancel_editing (self);
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 static void
@@ -197,7 +194,6 @@ static void
 update_complete (NetConnectionEditor *self, gboolean success)
 {
     g_signal_emit (self, signals[DONE], 0, success);
-    gtk_window_destroy (GTK_WINDOW (self));
 }
 
 static void
@@ -280,7 +276,8 @@ apply_clicked_cb (NetConnectionEditor *self)
                                                    updated_connection_cb, g_object_ref (self));
     }
 
-    gtk_widget_set_visible (GTK_WIDGET (self), FALSE);
+    self->applying = TRUE;
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 static void
@@ -310,18 +307,16 @@ net_connection_editor_class_init (NetConnectionEditorClass *class)
 {
     GObjectClass *object_class = G_OBJECT_CLASS (class);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (class);
-    GtkWindowClass *window_class = GTK_WINDOW_CLASS (class);
+    AdwDialogClass *dialog_class = ADW_DIALOG_CLASS (class);
 
     g_resources_register (net_connection_editor_get_resource ());
 
     object_class->finalize = net_connection_editor_finalize;
 
-    window_class->close_request = net_connection_editor_close_request;
+    dialog_class->closed = net_connection_editor_closed;
 
     signals[DONE] = g_signal_new ("done", G_OBJECT_CLASS_TYPE (object_class), G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
                                   G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
-
-    gtk_widget_class_add_binding_action (widget_class, GDK_KEY_Escape, GDK_NO_MODIFIER_MASK, "window.close", NULL);
 
     gtk_widget_class_set_template_from_resource (widget_class,
                                                  "/org/gnome/control-center/network/connection-editor.ui");
@@ -346,7 +341,7 @@ nm_connection_editor_watch_cb (GPid pid, gint status, gpointer user_data)
 
     g_spawn_close_pid (pid);
     /* Close the dialog when nm-connection-editor exits. */
-    gtk_window_destroy (GTK_WINDOW (user_data));
+    adw_dialog_force_close (ADW_DIALOG (user_data));
 }
 
 static void
@@ -420,7 +415,7 @@ net_connection_editor_update_title (NetConnectionEditor *self)
             id = g_strdup (nm_connection_get_id (self->connection));
         }
     }
-    gtk_window_set_title (GTK_WINDOW (self), id);
+    adw_dialog_set_title (ADW_DIALOG (self), id);
 }
 
 static gboolean
@@ -767,7 +762,7 @@ vpn_type_activated (NetConnectionEditor *self, GtkWidget *row)
     GType s_type = NM_TYPE_SETTING_VPN;
 
     if (!strcmp (service_name, "import")) {
-        vpn_import (GTK_WINDOW (self), vpn_import_complete, self);
+        vpn_import (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (self))), vpn_import_complete, self);
         return;
     } else if (!strcmp (service_name, "wireguard")) {
         s_type = NM_TYPE_SETTING_WIREGUARD;
@@ -859,7 +854,7 @@ net_connection_editor_add_connection (NetConnectionEditor *self)
 
     gtk_stack_set_visible_child (self->toplevel_stack, GTK_WIDGET (self->add_connection_box));
     gtk_widget_set_visible (GTK_WIDGET (self->apply_button), FALSE);
-    gtk_window_set_title (GTK_WINDOW (self), _("Add VPN"));
+    adw_dialog_set_title (ADW_DIALOG (self), _("Add VPN"));
 }
 
 static void
@@ -917,7 +912,7 @@ forgotten_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
         return;
     }
 
-    cancel_editing (self);
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 void
@@ -930,6 +925,6 @@ net_connection_editor_forget (NetConnectionEditor *self)
 void
 net_connection_editor_set_title (NetConnectionEditor *self, const gchar *title)
 {
-    gtk_window_set_title (GTK_WINDOW (self), title);
+    adw_dialog_set_title (ADW_DIALOG (self), title);
     self->title_set = TRUE;
 }
