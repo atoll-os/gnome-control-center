@@ -127,6 +127,8 @@ template $CcWwanDevicePage: Box {
             Adw.ComboRow sim_slot_row {
               use-underline: true;
               title: _("Primary S_IM Slot");
+              use-markup: false;
+              use-subtitle: true;
 
               model: StringList sim_slot_string_list {};
             }

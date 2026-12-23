@@ -489,7 +489,7 @@ cc_wwan_device_page_constructed (GObject *object)
     g_object_bind_property (self->device, "operator-name", self->network_name_row, "secondary-label",
                             G_BINDING_DEFAULT | G_BINDING_SYNC_CREATE);
 
-    g_object_bind_property (self->device, "network-mode", self->network_mode_row, "secondary-label",
+    g_object_bind_property (self->device, "network-mode", self->network_mode_row, "subtitle",
                             G_BINDING_DEFAULT | G_BINDING_SYNC_CREATE);
 
     g_signal_connect_object (self->device, "notify::enabled-locks", (GCallback) cc_wwan_locks_changed_cb, self,
