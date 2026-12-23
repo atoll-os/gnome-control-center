@@ -69,6 +69,17 @@ template $CcScreenPage: Adw.NavigationPage {
         }
       }
 
+      Adw.PreferencesGroup password_group {
+        visible: false;
+
+        $CcListRow {
+          title: _("Change _PIN or Password");
+          use-underline: true;
+          show-arrow: true;
+          activated => $password_row_activated_cb(template);
+        }
+      }
+
       Adw.PreferencesGroup screen_privacy_group {
         title: _("Screen Privacy");
 

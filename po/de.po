@@ -5944,6 +5944,10 @@ msgid "Prevent new USB devices from interacting with the system when the screen 
 msgstr "Verhindern, dass neue USB-Geräte das System beeinflussen, während der Bildschirm gesperrt ist"
 
 #: panels/privacy/screen/cc-screen-page.blp:73
+msgid "Change _PIN or Password"
+msgstr "_PIN oder Passwort ändern"
+
+#: panels/privacy/screen/cc-screen-page.blp:85
 msgid "Screen Privacy"
 msgstr "Bildschirm-Datenschutz"
 
