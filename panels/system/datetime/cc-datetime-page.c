@@ -821,7 +821,7 @@ static void
 cc_date_time_page_init (CcDateTimePage *self)
 {
     g_autoptr(GError) error = NULL;
-    g_autoptr (GtkListItemFactory) factory = NULL;
+    g_autoptr (GtkExpression) expression = NULL;
     g_autoptr (GtkListItemFactory) list_factory = NULL;
 
     gtk_widget_init_template (GTK_WIDGET (self));
@@ -943,15 +943,15 @@ cc_date_time_page_init (CcDateTimePage *self)
 
     self->filechooser_settings = g_settings_new (FILECHOOSER_SCHEMA);
 
-    /* Setup custom factories for AdwComboRow week_start_day_row to avoid default ellipzation #3735 */
-    factory = gtk_signal_list_item_factory_new ();
-    g_signal_connect (factory, "setup", G_CALLBACK (on_factory_setup_week_start_day), NULL);
-    g_signal_connect (factory, "bind", G_CALLBACK (on_factory_bind_week_start_day), NULL);
+    /* The selected day is week_start_day_row's subtitle: “Locale Default” is long in many languages, and beside the title
+     * it takes the title's width in a narrow window. The list has a factory of its own, as the default one
+     * ellipsizes #3735 */
+    expression = gtk_cclosure_expression_new (G_TYPE_STRING, NULL, 0, NULL, G_CALLBACK (get_weekday_name), NULL, NULL);
+    adw_combo_row_set_expression (self->week_start_day_row, expression);
 
     list_factory = gtk_signal_list_item_factory_new ();
     g_signal_connect (list_factory, "setup", G_CALLBACK (on_factory_setup_week_start_day), NULL);
     g_signal_connect (list_factory, "bind", G_CALLBACK (on_factory_bind_week_start_day), NULL);
 
-    adw_combo_row_set_factory (self->week_start_day_row, factory);
     adw_combo_row_set_list_factory (self->week_start_day_row, list_factory);
 }

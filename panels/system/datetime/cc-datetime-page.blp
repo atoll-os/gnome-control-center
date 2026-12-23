@@ -137,6 +137,7 @@ template $CcDateTimePage: Adw.NavigationPage {
             Adw.ToggleGroup time_format_toggle_group {
               valign: center;
               homogeneous: true;
+              can-shrink: false;
               notify::active => $change_clock_settings_cb(template);
 
               Adw.Toggle {
@@ -156,6 +157,7 @@ template $CcDateTimePage: Adw.NavigationPage {
           Adw.ComboRow week_start_day_row {
             title: _("F_irst Day of the Week");
             use-underline: true;
+            use-subtitle: true;
             model: EnumList {
               enum-type: typeof<$GDesktopWeekday>;
             };
