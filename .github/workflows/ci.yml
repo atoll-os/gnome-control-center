@@ -33,7 +33,7 @@ jobs:
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends \
             blueprint-compiler ca-certificates desktop-file-utils gettext git gobject-introspection \
-            gsettings-desktop-schemas-dev gnome-settings-daemon-dev libaccountsservice-dev libadwaita-1-dev \
+            gsettings-desktop-schemas-dev gnome-settings-daemon-common gnome-settings-daemon-dev libaccountsservice-dev libadwaita-1-dev \
             libcolord-dev libcolord-gtk4-dev libcups2-dev libgcr-4-dev libgdk-pixbuf-2.0-dev libglib2.0-dev \
             libgnome-bg-4-dev libgnome-bluetooth-ui-3.0-dev libgnome-desktop-4-dev libgnome-qr-gtk-4-dev \
             libgnutls28-dev libgoa-1.0-dev libgoa-backend-1.0-dev libgsound-dev libgtk-4-dev libgtop2-dev \
@@ -66,7 +66,7 @@ jobs:
         run: meson compile -C _build
 
       - name: Test
-        run: meson test -C _build
+        run: meson test -C _build --print-errorlogs
 
   potfiles:
     name: Check po/POTFILES.in
