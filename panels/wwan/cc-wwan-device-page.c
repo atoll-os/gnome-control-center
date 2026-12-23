@@ -80,11 +80,6 @@ struct _CcWwanDevicePage {
     GDBusProxy *wwan_proxy;
     GCancellable *cancellable;
 
-    GtkWindow *network_mode_dialog;
-    GtkWindow *network_dialog;
-    GtkWindow *sim_lock_dialog;
-    GtkWindow *sim_slot_dialog;
-
     gint sim_index;
     /* Set if a change is triggered in a signal’s callback,
      * to avoid re-triggering of callback.  This is used
@@ -315,42 +310,25 @@ wwan_data_settings_changed_cb (CcWwanDevicePage *self, GParamSpec *pspec, AdwSwi
 static void
 wwan_network_settings_activated_cb (CcWwanDevicePage *self, CcListRow *row)
 {
-    GtkWidget *dialog;
-    GtkWindow *top_level;
+    AdwDialog *dialog;
 
-    top_level = GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (self)));
-
-    if (row == self->network_mode_row) {
-        if (!self->network_mode_dialog)
-            self->network_mode_dialog = cc_wwan_mode_dialog_new (top_level, self->device);
-
-        dialog = GTK_WIDGET (self->network_mode_dialog);
-    } else if (row == self->network_name_row) {
-        if (!self->network_dialog)
-            self->network_dialog = cc_wwan_network_dialog_new (top_level, self->device);
-
-        dialog = GTK_WIDGET (self->network_dialog);
-    } else {
+    if (row == self->network_mode_row)
+        dialog = cc_wwan_mode_dialog_new (self->device);
+    else if (row == self->network_name_row)
+        dialog = cc_wwan_network_dialog_new (self->device);
+    else
         return;
-    }
 
-    gtk_window_present (GTK_WINDOW (dialog));
+    adw_dialog_present (dialog, GTK_WIDGET (self));
 }
 
 static void
 wwan_advanced_settings_activated_cb (CcWwanDevicePage *self, CcListRow *row)
 {
-    GtkWindow *top_level;
-
-    top_level = GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (self)));
-
     if (row == self->sim_lock_row) {
-        if (!self->sim_lock_dialog)
-            self->sim_lock_dialog = cc_wwan_sim_lock_dialog_new (top_level, self->device);
-        gtk_widget_set_visible (GTK_WIDGET (self->sim_lock_dialog), TRUE);
+        adw_dialog_present (cc_wwan_sim_lock_dialog_new (self->device), GTK_WIDGET (self));
     } else if (row == self->details_row) {
-        AdwDialog *dialog = cc_wwan_details_dialog_new (self->device);
-        adw_dialog_present (dialog, GTK_WIDGET (top_level));
+        adw_dialog_present (cc_wwan_details_dialog_new (self->device), GTK_WIDGET (self));
     } else if (row == self->apn_settings_row) {
         wwan_data_show_apn_dialog (self);
     } else if (GTK_WIDGET (row) == GTK_WIDGET (self->sim_slot_row)) {
@@ -510,11 +488,6 @@ static void
 cc_wwan_device_page_dispose (GObject *object)
 {
     CcWwanDevicePage *self = (CcWwanDevicePage *) object;
-
-    g_clear_pointer (&self->network_mode_dialog, gtk_window_destroy);
-    g_clear_pointer (&self->network_dialog, gtk_window_destroy);
-    g_clear_pointer (&self->sim_lock_dialog, gtk_window_destroy);
-    g_clear_pointer (&self->sim_slot_dialog, gtk_window_destroy);
 
     g_cancellable_cancel (self->cancellable);
 

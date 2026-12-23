@@ -18,3 +18,6 @@ subdir('printers')
 subdir('keyboard')
 subdir('sound')
 subdir('system')
+if host_is_linux
+  subdir('wwan')
+endif

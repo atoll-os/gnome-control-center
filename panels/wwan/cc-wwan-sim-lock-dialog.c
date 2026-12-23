@@ -40,7 +40,7 @@
 #define PIN_MAXIMUM_LENGTH 8
 
 struct _CcWwanSimLockDialog {
-    GtkDialog parent_instance;
+    AdwDialog parent_instance;
 
     CcWwanDevice *device;
 
@@ -55,7 +55,7 @@ struct _CcWwanSimLockDialog {
     GtkStack *pin_settings_stack;
 };
 
-G_DEFINE_FINAL_TYPE (CcWwanSimLockDialog, cc_wwan_sim_lock_dialog, GTK_TYPE_DIALOG)
+G_DEFINE_FINAL_TYPE (CcWwanSimLockDialog, cc_wwan_sim_lock_dialog, ADW_TYPE_DIALOG)
 
 enum {
     PROP_0,
@@ -93,8 +93,6 @@ cc_wwan_pin_apply_clicked_cb (CcWwanSimLockDialog *self)
     const gchar *pin, *new_pin;
     gboolean row_enabled, lock_enabled;
 
-    gtk_widget_set_visible (GTK_WIDGET (self), FALSE);
-
     lock_enabled = cc_wwan_device_get_sim_lock (self->device);
     row_enabled = adw_switch_row_get_active (self->lock_row);
     pin = gtk_editable_get_text (GTK_EDITABLE (self->pin_entry));
@@ -105,11 +103,11 @@ cc_wwan_pin_apply_clicked_cb (CcWwanSimLockDialog *self)
             cc_wwan_device_enable_pin (self->device, pin, NULL, NULL, NULL);
         else
             cc_wwan_device_disable_pin (self->device, pin, NULL, NULL, NULL);
-
-        return;
+    } else {
+        cc_wwan_device_change_pin (self->device, pin, new_pin, NULL, NULL, NULL);
     }
 
-    cc_wwan_device_change_pin (self->device, pin, new_pin, NULL, NULL, NULL);
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 static void
@@ -196,13 +194,13 @@ cc_wwan_sim_lock_dialog_set_property (GObject *object, guint prop_id, const GVal
 }
 
 static void
-cc_wwan_sim_lock_dialog_show (GtkWidget *widget)
+cc_wwan_sim_lock_dialog_constructed (GObject *object)
 {
-    CcWwanSimLockDialog *self = (CcWwanSimLockDialog *) widget;
+    CcWwanSimLockDialog *self = (CcWwanSimLockDialog *) object;
     gboolean lock_enabled;
 
-    gtk_editable_set_text (GTK_EDITABLE (self->pin_entry), "");
-    gtk_widget_set_sensitive (GTK_WIDGET (self->next_button), FALSE);
+    G_OBJECT_CLASS (cc_wwan_sim_lock_dialog_parent_class)->constructed (object);
+
     gtk_widget_set_sensitive (GTK_WIDGET (self->apply_button), FALSE);
 
     lock_enabled = cc_wwan_device_get_sim_lock (self->device);
@@ -214,12 +212,6 @@ cc_wwan_sim_lock_dialog_show (GtkWidget *widget)
     gtk_button_set_label (self->apply_button, _("_Set"));
 
     gtk_stack_set_visible_child_name (self->pin_settings_stack, "pin-settings");
-
-    gtk_editable_set_text (GTK_EDITABLE (self->pin_entry), "");
-    gtk_editable_set_text (GTK_EDITABLE (self->new_pin_entry), "");
-    gtk_editable_set_text (GTK_EDITABLE (self->pin_confirm_entry), "");
-
-    GTK_WIDGET_CLASS (cc_wwan_sim_lock_dialog_parent_class)->show (widget);
 }
 
 static void
@@ -239,9 +231,8 @@ cc_wwan_sim_lock_dialog_class_init (CcWwanSimLockDialogClass *klass)
     GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
     object_class->set_property = cc_wwan_sim_lock_dialog_set_property;
+    object_class->constructed = cc_wwan_sim_lock_dialog_constructed;
     object_class->dispose = cc_wwan_sim_lock_dialog_dispose;
-
-    widget_class->show = cc_wwan_sim_lock_dialog_show;
 
     properties[PROP_DEVICE] = g_param_spec_object ("device", NULL, NULL, CC_TYPE_WWAN_DEVICE,
                                                    G_PARAM_WRITABLE | G_PARAM_STATIC_STRINGS | G_PARAM_CONSTRUCT_ONLY);
@@ -275,12 +266,10 @@ cc_wwan_sim_lock_dialog_init (CcWwanSimLockDialog *self)
     gtk_widget_init_template (GTK_WIDGET (self));
 }
 
-GtkWindow *
-cc_wwan_sim_lock_dialog_new (GtkWindow *parent_window, CcWwanDevice *device)
+AdwDialog *
+cc_wwan_sim_lock_dialog_new (CcWwanDevice *device)
 {
-    g_return_val_if_fail (GTK_IS_WINDOW (parent_window), NULL);
     g_return_val_if_fail (CC_IS_WWAN_DEVICE (device), NULL);
 
-    return GTK_WINDOW (g_object_new (CC_TYPE_WWAN_SIM_LOCK_DIALOG, "transient-for", parent_window, "use-header-bar", 1,
-                                     "device", device, NULL));
+    return g_object_new (CC_TYPE_WWAN_SIM_LOCK_DIALOG, "device", device, NULL);
 }

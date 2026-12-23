@@ -1,20 +1,39 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $CcWwanNetworkDialog: Dialog {
+template $CcWwanNetworkDialog: Adw.Dialog {
   title: _("Network");
-  default-height: 480;
-  default-width: 360;
-  hide-on-close: true;
-  modal: true;
+  content-width: 360;
+  content-height: 480;
 
-  Box {
-    width-request: 340;
-    height-request: 360;
+  Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-start-title-buttons: false;
+      show-end-title-buttons: false;
 
-    Adw.ToastOverlay toast_overlay {
-      hexpand: true;
+      [start]
+      Button button_cancel {
+        can-shrink: true;
+        use-underline: true;
+        label: _("_Cancel");
+        clicked => $adw_dialog_close(template);
+      }
 
+      [end]
+      Button button_apply {
+        can-shrink: true;
+        use-underline: true;
+        label: _("_Set");
+        clicked => $cc_wwan_network_dialog_apply_clicked_cb(template);
+
+        styles [
+          "suggested-action",
+        ]
+      }
+    }
+
+    content: Adw.ToastOverlay toast_overlay {
       child: Box {
         margin-start: 12;
         margin-end: 12;
@@ -70,10 +89,6 @@ template $CcWwanNetworkDialog: Dialog {
           propagate-natural-height: true;
           visible: bind operator_list_box.visible;
 
-          styles [
-            "frame",
-          ]
-
           child: ListBox operator_list_box {
             visible: false;
             sensitive: false;
@@ -86,24 +101,6 @@ template $CcWwanNetworkDialog: Dialog {
           };
         }
       };
-    }
-  }
-
-  [action response=cancel]
-  Button button_cancel {
-    use-underline: true;
-    label: _("_Cancel");
-    clicked => $gtk_widget_hide(template);
-  }
-
-  [action response=apply default]
-  Button button_apply {
-    use-underline: true;
-    label: _("_Set");
-    clicked => $cc_wwan_network_dialog_apply_clicked_cb(template);
-
-    styles [
-      "suggested-action ",
-    ]
+    };
   }
 }

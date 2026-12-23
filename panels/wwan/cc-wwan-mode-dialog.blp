@@ -1,41 +1,49 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $CcWwanModeDialog: Dialog {
+template $CcWwanModeDialog: Adw.Dialog {
   title: _("Network Mode");
-  default-height: 480;
-  default-width: 360;
-  hide-on-close: true;
-  modal: true;
+  content-width: 360;
+  content-height: 480;
 
-  Adw.PreferencesPage {
-    Adw.PreferencesGroup {
-      ListBox network_mode_list {
-        selection-mode: none;
-        row-activated => $cc_wwan_mode_changed_cb(template);
+  Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-start-title-buttons: false;
+      show-end-title-buttons: false;
+
+      [start]
+      Button button_cancel {
+        can-shrink: true;
+        use-underline: true;
+        label: _("_Cancel");
+        clicked => $adw_dialog_close(template);
+      }
+
+      [end]
+      Button button_ok {
+        can-shrink: true;
+        use-underline: true;
+        label: _("_Set");
+        clicked => $cc_wwan_mode_dialog_ok_clicked_cb(template);
 
         styles [
-          "boxed-list",
+          "suggested-action",
         ]
       }
     }
-  }
 
-  [action response=cancel]
-  Button button_cancel {
-    use-underline: true;
-    label: _("_Cancel");
-    clicked => $gtk_widget_hide(template);
-  }
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        ListBox network_mode_list {
+          selection-mode: none;
+          row-activated => $cc_wwan_mode_changed_cb(template);
 
-  [action response=apply default]
-  Button button_ok {
-    use-underline: true;
-    label: _("_Set");
-    clicked => $cc_wwan_mode_dialog_ok_clicked_cb(template);
-
-    styles [
-      "suggested-action ",
-    ]
+          styles [
+            "boxed-list",
+          ]
+        }
+      }
+    };
   }
 }

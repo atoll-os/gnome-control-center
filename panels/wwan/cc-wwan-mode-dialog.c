@@ -40,7 +40,7 @@
 G_DECLARE_FINAL_TYPE (CcWwanModeRow, cc_wwan_mode_row, CC, WWAN_MODE_ROW, GtkListBoxRow)
 
 struct _CcWwanModeDialog {
-    GtkDialog parent_instance;
+    AdwDialog parent_instance;
 
     CcWwanDevice *device;
     GtkListBox *network_mode_list;
@@ -52,7 +52,7 @@ struct _CcWwanModeDialog {
     MMModemMode new_preferred;
 };
 
-G_DEFINE_FINAL_TYPE (CcWwanModeDialog, cc_wwan_mode_dialog, GTK_TYPE_DIALOG)
+G_DEFINE_FINAL_TYPE (CcWwanModeDialog, cc_wwan_mode_dialog, ADW_TYPE_DIALOG)
 
 enum {
     PROP_0,
@@ -110,7 +110,7 @@ cc_wwan_mode_dialog_ok_clicked_cb (CcWwanModeDialog *self)
         g_return_if_reached ();
     }
 
-    gtk_window_close (GTK_WINDOW (self));
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 static GtkWidget *
@@ -133,7 +133,8 @@ cc_wwan_mode_dialog_row_new (CcWwanModeDialog *self, MMModemMode allowed, MMMode
     mode = cc_wwan_device_get_string_from_mode (self->device, allowed, preferred);
     label = gtk_label_new (mode);
     gtk_widget_set_hexpand (label, TRUE);
-    gtk_widget_set_halign (label, GTK_ALIGN_START);
+    gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+    gtk_label_set_wrap (GTK_LABEL (label), TRUE);
     gtk_box_append (GTK_BOX (box), label);
 
     /* image should be hidden by default */
@@ -204,6 +205,16 @@ cc_wwan_mode_dialog_set_property (GObject *object, guint prop_id, const GValue *
 }
 
 static void
+cc_wwan_mode_dialog_update_mode (CcWwanModeRow *row, CcWwanModeDialog *self)
+{
+    if (self->allowed == row->allowed && self->preferred == row->preferred) {
+        self->selected_row = row;
+        gtk_widget_set_visible (GTK_WIDGET (row->ok_emblem), TRUE);
+    } else
+        gtk_widget_set_visible (GTK_WIDGET (row->ok_emblem), FALSE);
+}
+
+static void
 cc_wwan_mode_dialog_constructed (GObject *object)
 {
     CcWwanModeDialog *self = CC_WWAN_MODE_DIALOG (object);
@@ -214,6 +225,10 @@ cc_wwan_mode_dialog_constructed (GObject *object)
         g_warning ("Can't get allowed and preferred wwan modes");
 
     cc_wwan_mode_dialog_update (self);
+
+    for (GtkWidget *child = gtk_widget_get_first_child (GTK_WIDGET (self->network_mode_list)); child;
+         child = gtk_widget_get_next_sibling (child))
+        cc_wwan_mode_dialog_update_mode (CC_WWAN_MODE_ROW (child), self);
 }
 
 static void
@@ -227,36 +242,6 @@ cc_wwan_mode_dialog_dispose (GObject *object)
 }
 
 static void
-cc_wwan_mode_dialog_update_mode (CcWwanModeRow *row, CcWwanModeDialog *self)
-{
-    if (self->allowed == row->allowed && self->preferred == row->preferred) {
-        self->selected_row = row;
-        gtk_widget_set_visible (GTK_WIDGET (row->ok_emblem), TRUE);
-    } else
-        gtk_widget_set_visible (GTK_WIDGET (row->ok_emblem), FALSE);
-}
-
-static void
-cc_wwan_mode_dialog_show (GtkWidget *widget)
-{
-    CcWwanModeDialog *self = CC_WWAN_MODE_DIALOG (widget);
-
-    if (!cc_wwan_device_get_current_mode (self->device, &self->allowed, &self->preferred)) {
-        g_warning ("Can't get allowed and preferred wwan modes");
-        goto end;
-    }
-
-    self->selected_row = NULL;
-
-    for (GtkWidget *child = gtk_widget_get_first_child (GTK_WIDGET (self->network_mode_list)); child;
-         child = gtk_widget_get_next_sibling (child))
-        cc_wwan_mode_dialog_update_mode (CC_WWAN_MODE_ROW (child), self);
-
-end:
-    GTK_WIDGET_CLASS (cc_wwan_mode_dialog_parent_class)->show (widget);
-}
-
-static void
 cc_wwan_mode_dialog_class_init (CcWwanModeDialogClass *klass)
 {
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
@@ -265,8 +250,6 @@ cc_wwan_mode_dialog_class_init (CcWwanModeDialogClass *klass)
     object_class->set_property = cc_wwan_mode_dialog_set_property;
     object_class->constructed = cc_wwan_mode_dialog_constructed;
     object_class->dispose = cc_wwan_mode_dialog_dispose;
-
-    widget_class->show = cc_wwan_mode_dialog_show;
 
     properties[PROP_DEVICE] = g_param_spec_object ("device", NULL, NULL, CC_TYPE_WWAN_DEVICE,
                                                    G_PARAM_WRITABLE | G_PARAM_STATIC_STRINGS | G_PARAM_CONSTRUCT_ONLY);
@@ -287,12 +270,10 @@ cc_wwan_mode_dialog_init (CcWwanModeDialog *self)
     gtk_widget_init_template (GTK_WIDGET (self));
 }
 
-GtkWindow *
-cc_wwan_mode_dialog_new (GtkWindow *parent_window, CcWwanDevice *device)
+AdwDialog *
+cc_wwan_mode_dialog_new (CcWwanDevice *device)
 {
-    g_return_val_if_fail (GTK_IS_WINDOW (parent_window), NULL);
     g_return_val_if_fail (CC_IS_WWAN_DEVICE (device), NULL);
 
-    return GTK_WINDOW (g_object_new (CC_TYPE_WWAN_MODE_DIALOG, "transient-for", parent_window, "use-header-bar", 1,
-                                     "device", device, NULL));
+    return g_object_new (CC_TYPE_WWAN_MODE_DIALOG, "device", device, NULL);
 }
