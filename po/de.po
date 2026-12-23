@@ -1794,6 +1794,15 @@ msgstr "_Automatisch drehen"
 
 #: panels/display/cc-display-settings.blp:38
 msgctxt "display setting"
+msgid "Rotation _Button"
+msgstr "_Knopf zum Drehen"
+
+#: panels/display/cc-display-settings.blp:42
+msgid "Shows a button when the device is turned while Auto Rotate is off"
+msgstr "Zeigt beim Drehen des Geräts einen Knopf, solange die automatische Drehung aus ist"
+
+#: panels/display/cc-display-settings.blp:48
+msgctxt "display setting"
 msgid "_Orientation"
 msgstr "_Ausrichtung"
 

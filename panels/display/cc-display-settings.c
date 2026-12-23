@@ -41,6 +41,7 @@ struct _CcDisplaySettings {
     guint idle_udpate_id;
 
     gboolean has_accelerometer;
+    gboolean has_suggest_rotation;
     CcDisplayConfig *config;
     CcDisplayMonitor *selected_output;
     GSettings *touchscreen_settings;
@@ -53,6 +54,7 @@ struct _CcDisplaySettings {
     GtkWidget *enabled_listbox;
     AdwSwitchRow *enabled_row;
     AdwSwitchRow *auto_orientation_row;
+    AdwSwitchRow *suggest_rotation_row;
     GtkWidget *orientation_row;
     GtkWidget *refresh_rate_row;
     AdwExpanderRow *refresh_rate_expander_row;
@@ -358,6 +360,7 @@ cc_display_settings_rebuild_ui (CcDisplaySettings *self)
     if (!self->config || !self->selected_output) {
         gtk_widget_set_visible (self->enabled_listbox, FALSE);
         gtk_widget_set_visible (GTK_WIDGET (self->auto_orientation_row), FALSE);
+        gtk_widget_set_visible (GTK_WIDGET (self->suggest_rotation_row), FALSE);
         gtk_widget_set_visible (self->orientation_row, FALSE);
         gtk_widget_set_visible (self->refresh_rate_row, FALSE);
         gtk_widget_set_visible (GTK_WIDGET (self->refresh_rate_expander_row), FALSE);
@@ -385,6 +388,8 @@ cc_display_settings_rebuild_ui (CcDisplaySettings *self)
     cc_display_monitor_get_geometry (self->selected_output, NULL, NULL, &width, &height);
 
     gtk_widget_set_visible (GTK_WIDGET (self->auto_orientation_row), show_auto_rotate_row (self));
+    gtk_widget_set_visible (GTK_WIDGET (self->suggest_rotation_row),
+                            self->has_suggest_rotation && show_auto_rotate_row (self));
 
     /* Selecte the first mode we can find if the monitor is disabled. */
     current_mode = cc_display_monitor_get_mode (self->selected_output);
@@ -883,6 +888,7 @@ cc_display_settings_class_init (CcDisplaySettingsClass *klass)
                   CC_TYPE_DISPLAY_MONITOR);
 
     gtk_widget_class_bind_template_child (widget_class, CcDisplaySettings, auto_orientation_row);
+    gtk_widget_class_bind_template_child (widget_class, CcDisplaySettings, suggest_rotation_row);
     gtk_widget_class_bind_template_child (widget_class, CcDisplaySettings, enabled_listbox);
     gtk_widget_class_bind_template_child (widget_class, CcDisplaySettings, enabled_row);
     gtk_widget_class_bind_template_child (widget_class, CcDisplaySettings, orientation_row);
@@ -910,6 +916,25 @@ cc_display_settings_class_init (CcDisplaySettingsClass *klass)
     gtk_widget_class_bind_template_callback (widget_class, on_underscanning_row_active_changed_cb);
 }
 
+/* Atoll's shell extension shows the button. Its schema is not on every system, and an older one lacks the key */
+static gboolean
+bind_suggest_rotation (AdwSwitchRow *row)
+{
+    GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+    g_autoptr(GSettingsSchema) schema = NULL;
+    g_autoptr(GSettings) settings = NULL;
+
+    if (source != NULL)
+        schema = g_settings_schema_source_lookup (source, "org.gnome.shell.extensions.atoll", TRUE);
+    if (schema == NULL || !g_settings_schema_has_key (schema, "suggest-rotation"))
+        return FALSE;
+
+    settings = g_settings_new_full (schema, NULL, NULL);
+    g_settings_bind (settings, "suggest-rotation", row, "active", G_SETTINGS_BIND_DEFAULT);
+
+    return TRUE;
+}
+
 static void
 cc_display_settings_init (CcDisplaySettings *self)
 {
@@ -920,6 +945,7 @@ cc_display_settings_init (CcDisplaySettings *self)
     self->touchscreen_settings = g_settings_new ("org.gnome.settings-daemon.peripherals.touchscreen");
     g_settings_bind (self->touchscreen_settings, "orientation-lock", self->auto_orientation_row, "active",
                      G_SETTINGS_BIND_DEFAULT | G_SETTINGS_BIND_INVERT_BOOLEAN);
+    self->has_suggest_rotation = bind_suggest_rotation (self->suggest_rotation_row);
 
     self->orientation_list = G_LIST_MODEL (gtk_string_list_new (NULL));
     self->refresh_rate_list = g_list_store_new (CC_TYPE_DISPLAY_MODE);
