@@ -130,6 +130,39 @@ test_rows (void)
     g_assert_cmpuint (g_list_model_get_n_items (adw_combo_row_get_model (child ("output_device_combo_row"))), ==, 1);
 }
 
+static graphene_rect_t
+place (GtkWidget *widget)
+{
+    graphene_rect_t bounds;
+
+    g_assert_true (gtk_widget_get_mapped (widget));
+    g_assert_true (gtk_widget_compute_bounds (widget, window, &bounds));
+
+    return bounds;
+}
+
+/* the mode first, and a slider that can be used, in a phone's width and in large text, too */
+static void
+test_feedback (void)
+{
+    GtkSettings *settings = gtk_settings_get_default ();
+    GtkWidget *value = child ("haptic_strength_value_label");
+    int dpi;
+
+    g_object_get (settings, "gtk-xft-dpi", &dpi, NULL);
+    for (int i = 0; i < 2; i++) {
+        spin (300);
+        g_assert_cmpfloat (place (child ("sound_mode_row")).origin.y, <, place (child ("haptic_strength_row")).origin.y);
+        g_assert_cmpfloat (place (child ("haptic_strength_row")).origin.y, <,
+                           place (child ("output_device_combo_row")).origin.y);
+        g_assert_cmpint (gtk_widget_get_width (window), ==, 360);
+        g_assert_cmpfloat (place (gtk_widget_get_prev_sibling (value)).size.width, >, 180);
+        g_object_set (settings, "gtk-xft-dpi", dpi * 3 / 2, NULL);
+    }
+    g_object_set (settings, "gtk-xft-dpi", dpi, NULL);
+    spin (300);
+}
+
 static void
 test_volume_and_preview (void)
 {
@@ -271,6 +304,7 @@ main (int argc, char **argv)
     gtk_window_present (GTK_WINDOW (window));
 
     g_test_add_func ("/sound-panel/rows", test_rows);
+    g_test_add_func ("/sound-panel/feedback", test_feedback);
     g_test_add_func ("/sound-panel/volume-and-preview", test_volume_and_preview);
     g_test_add_func ("/sound-panel/changed-elsewhere", test_changed_elsewhere);
     g_test_add_func ("/sound-panel/silent", test_silent);

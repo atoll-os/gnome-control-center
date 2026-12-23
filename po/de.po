@@ -6412,12 +6412,8 @@ msgstr "S_perrgeräusche"
 msgid "Play a sound when the screen is locked or unlocked"
 msgstr "Einen Klang abspielen, wenn der Bildschirm gesperrt oder entsperrt wird"
 
-#: panels/sound/cc-sound-panel.blp:287
-msgid "Sound mode"
-msgstr "Klangmodus"
-
 #: panels/sound/cc-sound-panel.blp:291
-msgid "S_ound mode"
+msgid "S_ound Mode"
 msgstr "K_langmodus"
 
 #: panels/sound/cc-sound-panel.blp:299
@@ -6428,12 +6424,8 @@ msgstr "Vibrieren"
 msgid "Silent"
 msgstr "Stumm"
 
-#: panels/sound/cc-sound-panel.blp:307
-msgid "Vibration"
-msgstr "Vibration"
-
 #: panels/sound/cc-sound-panel.blp:314 panels/sound/cc-sound-panel.blp:335
-msgid "Vibration strength"
+msgid "Vibration Strength"
 msgstr "Vibrationsstärke"
 
 #: panels/sound/cc-sound-panel.blp:327
