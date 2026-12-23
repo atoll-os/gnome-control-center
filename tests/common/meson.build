@@ -1,4 +1,11 @@
+test_shell_model = executable(
+  'test-shell-model',
+  'test-shell-model.c',
+  include_directories: [top_inc, common_inc],
+  dependencies: common_deps + [libshell_dep, libwidgets_dep],
+)
 
+test('test-shell-model', test_shell_model)
 
 test_units = [
   'test-hostname',
