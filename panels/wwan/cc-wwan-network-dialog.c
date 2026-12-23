@@ -41,7 +41,7 @@
 G_DECLARE_FINAL_TYPE (CcWwanNetworkRow, cc_wwan_network_row, CC, WWAN_NETWORK_ROW, GtkListBoxRow)
 
 struct _CcWwanNetworkDialog {
-    GtkDialog parent_instance;
+    AdwDialog parent_instance;
 
     AdwToastOverlay *toast_overlay;
     AdwSwitchRow *automatic_row;
@@ -61,7 +61,7 @@ struct _CcWwanNetworkDialog {
     gboolean no_update_network;
 };
 
-G_DEFINE_FINAL_TYPE (CcWwanNetworkDialog, cc_wwan_network_dialog, GTK_TYPE_DIALOG)
+G_DEFINE_FINAL_TYPE (CcWwanNetworkDialog, cc_wwan_network_dialog, ADW_TYPE_DIALOG)
 
 enum {
     PROP_0,
@@ -137,7 +137,8 @@ cc_wwan_network_dialog_row_new (CcWwanNetworkDialog *self, const gchar *operator
 
     label = gtk_label_new (operator_name);
     gtk_widget_set_hexpand (label, TRUE);
-    gtk_widget_set_halign (label, GTK_ALIGN_START);
+    gtk_label_set_xalign (GTK_LABEL (label), 0.0);
+    gtk_label_set_wrap (GTK_LABEL (label), TRUE);
     gtk_box_append (GTK_BOX (box), label);
 
     image = gtk_image_new_from_icon_name ("check-plain-symbolic");
@@ -264,7 +265,7 @@ cc_wwan_network_dialog_apply_clicked_cb (CcWwanNetworkDialog *self)
     else
         g_warn_if_reached ();
 
-    gtk_widget_set_visible (GTK_WIDGET (self), FALSE);
+    adw_dialog_close (ADW_DIALOG (self));
 }
 
 static void
@@ -297,22 +298,6 @@ cc_wwan_auto_network_changed_cb (CcWwanNetworkDialog *self, GParamSpec *pspec, A
 }
 
 static void
-cc_wwan_network_dialog_show (GtkWidget *widget)
-{
-    CcWwanNetworkDialog *self = (CcWwanNetworkDialog *) widget;
-    gboolean is_auto;
-
-    is_auto = cc_wwan_device_is_auto_network (self->device);
-
-    self->no_update_network = TRUE;
-    g_object_set (self->automatic_row, "active", is_auto, NULL);
-
-    cc_wwan_network_dialog_update_current_network (self);
-
-    GTK_WIDGET_CLASS (cc_wwan_network_dialog_parent_class)->show (widget);
-}
-
-static void
 cc_wwan_network_dialog_set_property (GObject *object, guint prop_id, const GValue *value, GParamSpec *pspec)
 {
     CcWwanNetworkDialog *self = (CcWwanNetworkDialog *) object;
@@ -328,6 +313,35 @@ cc_wwan_network_dialog_set_property (GObject *object, guint prop_id, const GValu
 }
 
 static void
+cc_wwan_network_dialog_constructed (GObject *object)
+{
+    CcWwanNetworkDialog *self = (CcWwanNetworkDialog *) object;
+    gboolean is_auto;
+
+    G_OBJECT_CLASS (cc_wwan_network_dialog_parent_class)->constructed (object);
+
+    is_auto = cc_wwan_device_is_auto_network (self->device);
+
+    /* The row starts off, so only switching it on is a change to ignore */
+    self->no_update_network = is_auto;
+    adw_switch_row_set_active (self->automatic_row, is_auto);
+
+    cc_wwan_network_dialog_update_current_network (self);
+    gtk_widget_set_visible (GTK_WIDGET (self->operator_list_box), !is_auto && self->selected_row != NULL);
+    gtk_widget_set_sensitive (GTK_WIDGET (self->operator_list_box), !is_auto);
+    gtk_widget_set_sensitive (GTK_WIDGET (self->button_apply), is_auto);
+}
+
+static void
+cc_wwan_network_dialog_closed (AdwDialog *dialog)
+{
+    CcWwanNetworkDialog *self = (CcWwanNetworkDialog *) dialog;
+
+    /* A scan takes a minute or more, and nobody sees its result */
+    g_cancellable_cancel (self->search_cancellable);
+}
+
+static void
 cc_wwan_network_dialog_dispose (GObject *object)
 {
     CcWwanNetworkDialog *self = (CcWwanNetworkDialog *) object;
@@ -335,6 +349,7 @@ cc_wwan_network_dialog_dispose (GObject *object)
     g_cancellable_cancel (self->search_cancellable);
 
     g_clear_object (&self->search_cancellable);
+    g_clear_list (&self->operator_list, (GDestroyNotify) mm_modem_3gpp_network_free);
     g_clear_object (&self->device);
 
     G_OBJECT_CLASS (cc_wwan_network_dialog_parent_class)->dispose (object);
@@ -343,13 +358,15 @@ cc_wwan_network_dialog_dispose (GObject *object)
 static void
 cc_wwan_network_dialog_class_init (CcWwanNetworkDialogClass *klass)
 {
+    AdwDialogClass *dialog_class = ADW_DIALOG_CLASS (klass);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
     GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
     object_class->set_property = cc_wwan_network_dialog_set_property;
+    object_class->constructed = cc_wwan_network_dialog_constructed;
     object_class->dispose = cc_wwan_network_dialog_dispose;
 
-    widget_class->show = cc_wwan_network_dialog_show;
+    dialog_class->closed = cc_wwan_network_dialog_closed;
 
     properties[PROP_DEVICE] = g_param_spec_object ("device", NULL, NULL, CC_TYPE_WWAN_DEVICE,
                                                    G_PARAM_WRITABLE | G_PARAM_STATIC_STRINGS | G_PARAM_CONSTRUCT_ONLY);
@@ -381,12 +398,10 @@ cc_wwan_network_dialog_init (CcWwanNetworkDialog *self)
     self->search_cancellable = g_cancellable_new ();
 }
 
-GtkWindow *
-cc_wwan_network_dialog_new (GtkWindow *parent_window, CcWwanDevice *device)
+AdwDialog *
+cc_wwan_network_dialog_new (CcWwanDevice *device)
 {
-    g_return_val_if_fail (GTK_IS_WINDOW (parent_window), NULL);
     g_return_val_if_fail (CC_IS_WWAN_DEVICE (device), NULL);
 
-    return GTK_WINDOW (g_object_new (CC_TYPE_WWAN_NETWORK_DIALOG, "transient-for", parent_window, "use-header-bar", 1,
-                                     "device", device, NULL));
+    return g_object_new (CC_TYPE_WWAN_NETWORK_DIALOG, "device", device, NULL);
 }

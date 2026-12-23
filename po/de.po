@@ -9508,17 +9508,16 @@ msgid "Enable Mobile Network"
 msgstr "Mobiles Netzwerk aktivieren"
 
 #: panels/wwan/cc-wwan-panel.blp:41
-msgid "No WWAN Adapter Found"
-msgstr "Kein WWAN-Adapter gefunden"
+msgid "Mobile Network Unavailable"
+msgstr "Mobiles Netzwerk nicht verfügbar"
 
-# https://de.wikipedia.org/wiki/Wireless_Wide_Area_Network
 #: panels/wwan/cc-wwan-panel.blp:42
-msgid "Make sure you have a Wireless Wan/Cellular device"
-msgstr "Stellen Sie sicher, dass Sie ein Weitverkehrsfunk/Mobilfunk-Gerät besitzen"
+msgid "No modem was found"
+msgstr "Es wurde kein Modem gefunden"
 
 #: panels/wwan/cc-wwan-panel.blp:53
-msgid "Wireless Wan is disabled when airplane mode is on"
-msgstr "Weitverkehrs-Funkverbindungen sind im Flugzeugmodus deaktiviert"
+msgid "The mobile network is off while airplane mode is on"
+msgstr "Das mobile Netzwerk ist im Flugzeugmodus ausgeschaltet"
 
 #: panels/wwan/cc-wwan-panel.blp:74
 msgid "Loading Devices"

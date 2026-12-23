@@ -38,8 +38,8 @@ template $CcWwanPanel: $CcPanel {
 
                 child: Adw.StatusPage {
                   icon-name: "network-cellular-offline-symbolic";
-                  title: _("No WWAN Adapter Found");
-                  description: _("Make sure you have a Wireless Wan/Cellular device");
+                  title: _("Mobile Network Unavailable");
+                  description: _("No modem was found");
                   vexpand: true;
                 };
               }
@@ -50,7 +50,7 @@ template $CcWwanPanel: $CcPanel {
                 child: Adw.StatusPage {
                   icon-name: "airplane-mode-symbolic";
                   title: _("Airplane Mode On");
-                  description: _("Wireless Wan is disabled when airplane mode is on");
+                  description: _("The mobile network is off while airplane mode is on");
                   vexpand: true;
 
                   child: Button {
@@ -72,6 +72,7 @@ template $CcWwanPanel: $CcPanel {
 
                 child: Adw.StatusPage {
                   title: _("Loading Devices");
+
                   child: Adw.Spinner {};
                 };
               }
