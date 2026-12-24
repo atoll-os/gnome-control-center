@@ -4,6 +4,17 @@ using Adw 1;
 template $CcEnterpriseLoginDialog: Adw.Dialog {
   content-width: 600;
   content-height: 540;
+  width-request: 300;
+  height-request: 200;
+
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
 
   Adw.ToastOverlay toast_overlay {
     Adw.NavigationView navigation {
@@ -29,7 +40,7 @@ template $CcEnterpriseLoginDialog: Adw.Dialog {
 
         child: Adw.ToolbarView {
           [top]
-          Adw.HeaderBar {
+          Adw.HeaderBar header_bar {
             show-back-button: false;
             show-end-title-buttons: false;
             show-start-title-buttons: false;
@@ -38,6 +49,7 @@ template $CcEnterpriseLoginDialog: Adw.Dialog {
             Button cancel_button {
               label: _("_Cancel");
               use-underline: true;
+              can-shrink: true;
               clicked => $adw_dialog_close(template);
             }
 
@@ -46,6 +58,7 @@ template $CcEnterpriseLoginDialog: Adw.Dialog {
               sensitive: false;
               label: _("_Add");
               use-underline: true;
+              can-shrink: true;
               clicked => $on_add_button_clicked_cb(template);
 
               styles [

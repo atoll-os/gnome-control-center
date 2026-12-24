@@ -5,16 +5,28 @@ template $CcInputChooser: Adw.Dialog {
   title: _("Add Input Source");
   content-height: 448;
   content-width: 420;
+  width-request: 300;
+  height-request: 200;
+
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
 
   child: Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 
       Button cancel_button {
         label: _("_Cancel");
         use-underline: true;
+        can-shrink: true;
         valign: center;
         action-name: "window.close";
       }
@@ -24,6 +36,7 @@ template $CcInputChooser: Adw.Dialog {
         label: _("_Add");
         sensitive: false;
         use-underline: true;
+        can-shrink: true;
         valign: center;
         clicked => $on_add_button_clicked_cb(template);
 

@@ -17,11 +17,21 @@ template $CcFormatChooser: Adw.Dialog {
     }
   }
 
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      split_view.collapsed: true;
+      header_bar.show-title: false;
+    }
+  }
+
   child: Adw.ToolbarView {
     top-bar-style: raised;
 
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-end-title-buttons: false;
       show-start-title-buttons: false;
 
@@ -29,6 +39,7 @@ template $CcFormatChooser: Adw.Dialog {
       Button {
         valign: center;
         use-underline: true;
+        can-shrink: true;
         label: _("_Cancel");
         clicked => $adw_dialog_close(template);
       }
@@ -37,6 +48,7 @@ template $CcFormatChooser: Adw.Dialog {
       Button {
         valign: center;
         use-underline: true;
+        can-shrink: true;
         label: _("_Select");
         clicked => $select_button_clicked_cb(template);
 
