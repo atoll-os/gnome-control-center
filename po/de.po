@@ -2243,8 +2243,8 @@ msgid "_Compose Key"
 msgstr "_Compose-Taste"
 
 #: panels/keyboard/cc-keyboard-panel.blp:68
-msgid "Word Suggestions"
-msgstr "Wortvorschläge"
+msgid "On-Screen Keyboard"
+msgstr "Bildschirmtastatur"
 
 #: panels/keyboard/cc-keyboard-panel.blp:72
 msgid "Show _Word Suggestions"
@@ -2253,6 +2253,22 @@ msgstr "Wortvorschläge _anzeigen"
 #: panels/keyboard/cc-keyboard-panel.blp:73
 msgid "Show suggested words while typing"
 msgstr "Während der Eingabe Wörter vorschlagen"
+
+#: panels/keyboard/cc-keyboard-panel.blp:33
+msgid "Auto-Co_rrection"
+msgstr "Auto_korrektur"
+
+#: panels/keyboard/cc-keyboard-panel.blp:34
+msgid "Correct typing mistakes while word suggestions are on"
+msgstr "Tippfehler korrigieren, solange Wortvorschläge an sind"
+
+#: panels/keyboard/cc-keyboard-panel.blp:41
+msgid "_Period with Double Space"
+msgstr "_Punkt durch doppeltes Leerzeichen"
+
+#: panels/keyboard/cc-keyboard-panel.blp:42
+msgid "Two spaces after a word become a period and a space"
+msgstr "Zwei Leerzeichen nach einem Wort werden zu Punkt und Leerzeichen"
 
 #: panels/keyboard/cc-keyboard-panel.blp:78 panels/keyboard/cc-keyboard-shortcut-page.blp:5
 msgid "Keyboard Shortcuts"
