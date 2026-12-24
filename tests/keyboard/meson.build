@@ -33,3 +33,20 @@ if setxkbmap.found() and Xvfb.found()
     timeout : 60
   )
 endif
+
+# The switches for the on-screen keyboard; skipped where a program for it is missing
+test_on_screen_keyboard = executable(
+  'test-on-screen-keyboard',
+  'test-on-screen-keyboard.c',
+  include_directories: [top_inc, common_inc],
+  dependencies: shell_deps + [libtestshell_dep],
+)
+
+foreach keys: ['all', 'old', 'none']
+  test(
+    'test-on-screen-keyboard-' + keys,
+    find_program('test-on-screen-keyboard.sh'),
+    args: [test_on_screen_keyboard, keys],
+    timeout: 60,
+  )
+endforeach

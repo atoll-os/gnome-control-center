@@ -18,14 +18,30 @@ template $CcKeyboardPanel: $CcPanel {
         }
       }
 
-      Adw.PreferencesGroup word_suggestions_group {
-        title: _("Word Suggestions");
+      Adw.PreferencesGroup on_screen_keyboard_group {
+        title: _("On-Screen Keyboard");
         visible: false;
 
         Adw.SwitchRow word_suggestions_row {
           title: _("Show _Word Suggestions");
           subtitle: _("Show suggested words while typing");
           use-underline: true;
+          visible: false;
+        }
+
+        Adw.SwitchRow autocorrect_row {
+          title: _("Auto-Co_rrection");
+          subtitle: _("Correct typing mistakes while word suggestions are on");
+          use-underline: true;
+          visible: false;
+          sensitive: bind word_suggestions_row.active;
+        }
+
+        Adw.SwitchRow double_space_period_row {
+          title: _("_Period with Double Space");
+          subtitle: _("Two spaces after a word become a period and a space");
+          use-underline: true;
+          visible: false;
         }
       }
 
