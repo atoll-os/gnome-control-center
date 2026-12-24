@@ -6,16 +6,28 @@ template $CcLanguageChooser: Adw.Dialog {
   content-width: 400;
   content-height: 575;
   default-widget: select_button;
+  width-request: 300;
+  height-request: 200;
+
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
 
   child: Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-end-title-buttons: false;
 
       [start]
       Button {
         label: _("_Cancel");
         use-underline: true;
+        can-shrink: true;
         valign: center;
         clicked => $adw_dialog_close(template);
       }
@@ -25,6 +37,7 @@ template $CcLanguageChooser: Adw.Dialog {
         label: _("_Select");
         sensitive: false;
         use-underline: true;
+        can-shrink: true;
         valign: center;
         clicked => $select_button_clicked_cb(template);
 

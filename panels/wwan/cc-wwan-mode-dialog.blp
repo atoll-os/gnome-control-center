@@ -5,10 +5,21 @@ template $CcWwanModeDialog: Adw.Dialog {
   title: _("Network Mode");
   content-width: 360;
   content-height: 480;
+  width-request: 300;
+  height-request: 200;
+
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
 
   Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 

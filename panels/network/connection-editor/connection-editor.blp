@@ -4,10 +4,21 @@ using Adw 1;
 template $NetConnectionEditor: Adw.Dialog {
   content-width: 550;
   content-height: 600;
+  width-request: 300;
+  height-request: 200;
+
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
 
   Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-end-title-buttons: false;
       show-start-title-buttons: false;
 

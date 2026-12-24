@@ -45,4 +45,18 @@ if xvfb_run.found() and find_program('xauth', required: false).found()
     env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
     timeout: 60,
   )
+
+  test_sheet_titles = executable(
+    'test-sheet-titles',
+    'test-sheet-titles.c',
+    include_directories: [top_inc, common_inc],
+    dependencies: shell_deps + network_manager_deps + [accounts_dep, libtestshell_dep],
+  )
+  test(
+    'test-sheet-titles',
+    find_program('dbus-run-session'),
+    args: ['--', xvfb_run, '-a', test_sheet_titles],
+    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
+    timeout: 60,
+  )
 endif

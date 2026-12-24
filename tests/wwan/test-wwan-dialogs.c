@@ -124,6 +124,27 @@ test_sim_lock (void)
     adw_dialog_force_close (ADW_DIALOG (dialog));
 }
 
+/* the title goes where the text leaves it no room, and only there */
+static void
+test_title (void)
+{
+    GtkSettings *settings = gtk_settings_get_default ();
+    GtkWidget *dialog = open_dialog (cc_wwan_mode_dialog_new (device));
+    GtkWidget *header = find (dialog, ADW_TYPE_HEADER_BAR, NULL);
+    int large;
+
+    wait_for (!adw_header_bar_get_show_title (ADW_HEADER_BAR (header)));
+    adw_dialog_force_close (ADW_DIALOG (dialog));
+
+    g_object_get (settings, "gtk-xft-dpi", &large, NULL);
+    g_object_set (settings, "gtk-xft-dpi", 96 * PANGO_SCALE, NULL);
+    dialog = open_dialog (cc_wwan_mode_dialog_new (device));
+    wait_for (find (dialog, GTK_TYPE_LABEL, "Network Mode") != NULL);
+    g_assert_true (adw_header_bar_get_show_title (ADW_HEADER_BAR (find (dialog, ADW_TYPE_HEADER_BAR, NULL))));
+    adw_dialog_force_close (ADW_DIALOG (dialog));
+    g_object_set (settings, "gtk-xft-dpi", large, NULL);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -157,6 +178,8 @@ main (int argc, char **argv)
     g_test_add_func ("/wwan-dialogs/mode", test_mode);
     g_test_add_func ("/wwan-dialogs/network", test_network);
     g_test_add_func ("/wwan-dialogs/sim-lock", test_sim_lock);
+
+    g_test_add_func ("/wwan-dialogs/title", test_title);
 
     return g_test_run ();
 }
