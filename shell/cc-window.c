@@ -49,6 +49,7 @@ struct _CcWindow {
     AdwApplicationWindow parent;
 
     AdwBreakpoint *break_point;
+    AdwBreakpoint *wide_break_point;
 
     AdwNavigationView *navigation;
     AdwNavigationSplitView *split_view;
@@ -805,6 +806,7 @@ cc_window_class_init (CcWindowClass *klass)
                                      (GtkWidgetActionActivateFunc) navigation_push_cb);
 
     gtk_widget_class_bind_template_child (widget_class, CcWindow, break_point);
+    gtk_widget_class_bind_template_child (widget_class, CcWindow, wide_break_point);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, navigation);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, split_view);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, panel_list);
@@ -832,7 +834,14 @@ cc_window_class_init (CcWindowClass *klass)
 static void
 cc_window_init (CcWindow *self)
 {
+    static const char *const wide_classes[] = { "wide", NULL };
+    g_auto (GValue) classes = G_VALUE_INIT;
+
     gtk_widget_init_template (GTK_WIDGET (self));
+
+    g_value_init (&classes, G_TYPE_STRV);
+    g_value_set_boxed (&classes, wide_classes);
+    adw_breakpoint_add_setter (self->wide_break_point, G_OBJECT (self->split_view), "css-classes", &classes);
 
     self->settings = g_settings_new ("org.gnome.Settings");
     self->previous_panels = g_queue_new ();

@@ -1,5 +1,6 @@
 /*
- * The window as narrow as a phone's and as wide as a desktop's: where the search entry is.
+ * The window as narrow as a phone's and as wide as a desktop's: how large the buttons in its header bars are for a
+ * finger, and where the search entry is.
  *
  * Copyright The Atoll authors
  *
@@ -10,6 +11,9 @@
 
 #include <adwaita.h>
 #include <glib/gstdio.h>
+#ifdef HAVE_PRIEL
+#include <priel.h>
+#endif
 
 #include "shell/cc-panel-loader.h"
 #include "shell/cc-panel.h"
@@ -98,6 +102,28 @@ new_window (int width)
     return window;
 }
 
+/* How far from the middle of the widget, up or down, a finger still hits it */
+static int
+reach (GtkWidget *window, GtkWidget *widget)
+{
+    graphene_point_t middle;
+    int y = 0;
+
+    g_assert_true (gtk_widget_compute_point (
+        widget, window,
+        &GRAPHENE_POINT_INIT (gtk_widget_get_width (widget) / 2.0f, gtk_widget_get_height (widget) / 2.0f), &middle));
+    for (; y < 60; y++) {
+        for (int side = -1; side <= 1; side += 2) {
+            GtkWidget *hit = gtk_widget_pick (window, middle.x, middle.y + side * y, GTK_PICK_DEFAULT);
+
+            if (hit == NULL || (hit != widget && !gtk_widget_is_ancestor (hit, widget)))
+                return y;
+        }
+    }
+
+    return y;
+}
+
 static GtkWidget *
 search_entry (GtkWidget *window)
 {
@@ -110,6 +136,36 @@ has_focus (GtkWidget *window, GtkWidget *widget)
     GtkWidget *focus = gtk_window_get_focus (GTK_WINDOW (window));
 
     return focus != NULL && (focus == widget || gtk_widget_is_ancestor (focus, widget));
+}
+
+static void
+test_header_buttons (void)
+{
+#ifdef HAVE_PRIEL
+    GtkWidget *window = new_window (NARROW);
+    GtkWidget *split_view = find (window, ADW_TYPE_NAVIGATION_SPLIT_VIEW, NULL);
+    GtkWidget *menu = find (window, GTK_TYPE_MENU_BUTTON, NULL);
+    GtkWidget *header = find (window, ADW_TYPE_HEADER_BAR, NULL);
+    int height = gtk_widget_get_height (header);
+
+    g_assert_nonnull (menu);
+    g_assert_cmpint (reach (window, menu), >=, 21);
+
+    /* the bar is as high as without it */
+    gtk_widget_remove_css_class (split_view, "priel-touch");
+    spin (100);
+    g_assert_cmpint (reach (window, menu), <, 21);
+    g_assert_cmpint (gtk_widget_get_height (header), ==, height);
+    gtk_window_destroy (GTK_WINDOW (window));
+
+    /* a wide window is for a mouse */
+    window = new_window (WIDE);
+    split_view = find (window, ADW_TYPE_NAVIGATION_SPLIT_VIEW, NULL);
+    g_assert_false (gtk_widget_has_css_class (split_view, "priel-touch"));
+    gtk_window_destroy (GTK_WINDOW (window));
+#else
+    g_test_skip ("built without Priel");
+#endif
 }
 
 static void
@@ -244,10 +300,14 @@ main (int argc, char **argv)
     /* the subpages of System have no desktop file here, and hostnamed does not answer */
     g_log_set_always_fatal (G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
     adw_init ();
+#ifdef HAVE_PRIEL
+    priel_init ();
+#endif
     g_resources_register (gnome_control_center_get_resource ());
     cc_panel_loader_override_vtable (panels, G_N_ELEMENTS (panels));
     g_object_set (gtk_settings_get_default (), "gtk-font-name", "Sans 11", "gtk-enable-animations", FALSE, NULL);
 
+    g_test_add_func ("/window-narrow/header-buttons", test_header_buttons);
     g_test_add_func ("/window-narrow/search-narrow", test_search_narrow);
     g_test_add_func ("/window-narrow/search-wide", test_search_wide);
 

@@ -17,7 +17,18 @@ template $CcWindow: Adw.ApplicationWindow {
     }
   }
 
+  Adw.Breakpoint wide_break_point {
+    condition ("min-width: 600sp")
+  }
+
   content: Adw.NavigationSplitView split_view {
+    /* Priel's: the buttons in the header bars are 44 px for a finger.
+     * wide_break_point takes it away, with a setter that is in the code, as
+     * Blueprint has none for a list of strings. */
+    styles [
+      "priel-touch",
+    ]
+
     notify::collapsed => $on_split_view_collapsed_changed_cb(template);
 
     sidebar: Adw.NavigationPage {
