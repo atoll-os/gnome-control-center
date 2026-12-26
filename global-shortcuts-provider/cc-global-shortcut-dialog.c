@@ -39,6 +39,7 @@
 
 #include "cc-global-shortcut-dialog.h"
 #include "cc-keyboard-shortcut-group.h"
+#include "cc-ui-util.h"
 #include "cc-util.h"
 
 enum {
@@ -64,6 +65,9 @@ struct _CcGlobalShortcutDialog {
 
     AdwPreferencesPage *shortcut_list;
     GtkSizeGroup *accelerator_size_group;
+    AdwBreakpoint *wide_break_point;
+    GtkWidget *touch_bin;
+    GListModel *dialogs;
 
     GVariant *app_shortcuts;
 
@@ -133,6 +137,25 @@ static void
 on_add_button_clicked_cb (CcGlobalShortcutDialog *self)
 {
     emit_done (self, TRUE);
+}
+
+static void
+update_dialogs (CcGlobalShortcutDialog *self)
+{
+    cc_util_update_touch_dialogs (self->touch_bin, self->dialogs);
+}
+
+static void
+cc_global_shortcut_dialog_dispose (GObject *object)
+{
+    CcGlobalShortcutDialog *self = CC_GLOBAL_SHORTCUT_DIALOG (object);
+
+    /* the open dialogs go with the window */
+    if (self->dialogs != NULL)
+        g_signal_handlers_disconnect_by_data (self->dialogs, self);
+    g_clear_object (&self->dialogs);
+
+    G_OBJECT_CLASS (cc_global_shortcut_dialog_parent_class)->dispose (object);
 }
 
 static void
@@ -283,6 +306,7 @@ cc_global_shortcut_dialog_class_init (CcGlobalShortcutDialogClass *klass)
     GObjectClass *object_class = G_OBJECT_CLASS (klass);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
 
+    object_class->dispose = cc_global_shortcut_dialog_dispose;
     object_class->finalize = cc_global_shortcut_dialog_finalize;
     object_class->set_property = cc_global_shortcut_dialog_set_property;
     object_class->constructed = cc_global_shortcut_dialog_constructed;
@@ -308,6 +332,8 @@ cc_global_shortcut_dialog_class_init (CcGlobalShortcutDialogClass *klass)
 
     gtk_widget_class_bind_template_child (widget_class, CcGlobalShortcutDialog, shortcut_list);
     gtk_widget_class_bind_template_child (widget_class, CcGlobalShortcutDialog, accelerator_size_group);
+    gtk_widget_class_bind_template_child (widget_class, CcGlobalShortcutDialog, touch_bin);
+    gtk_widget_class_bind_template_child (widget_class, CcGlobalShortcutDialog, wide_break_point);
 
     gtk_widget_class_bind_template_callback (widget_class, on_add_button_clicked_cb);
 
@@ -317,7 +343,19 @@ cc_global_shortcut_dialog_class_init (CcGlobalShortcutDialogClass *klass)
 static void
 cc_global_shortcut_dialog_init (CcGlobalShortcutDialog *self)
 {
+    static const char *const wide_classes[] = { "wide", NULL };
+    g_auto (GValue) classes = G_VALUE_INIT;
+
     gtk_widget_init_template (GTK_WIDGET (self));
+
+    g_value_init (&classes, G_TYPE_STRV);
+    g_value_set_boxed (&classes, wide_classes);
+    adw_breakpoint_add_setter (self->wide_break_point, G_OBJECT (self->touch_bin), "css-classes", &classes);
+
+    self->dialogs = adw_window_get_dialogs (ADW_WINDOW (self));
+    g_signal_connect_object (self->dialogs, "items-changed", G_CALLBACK (update_dialogs), self, G_CONNECT_SWAPPED);
+    g_signal_connect_object (self->touch_bin, "notify::css-classes", G_CALLBACK (update_dialogs), self,
+                             G_CONNECT_SWAPPED);
 
     self->manager = cc_keyboard_manager_new ();
 
