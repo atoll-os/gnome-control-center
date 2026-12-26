@@ -206,19 +206,6 @@ pp_ppd_option_widget_new (ppd_option_t *option, const gchar *printer_name)
     return (GtkWidget *) self;
 }
 
-static GtkWidget *
-dropdown_new (void)
-{
-    GtkStringList *store = NULL;
-    GtkWidget *dropdown;
-
-    store = gtk_string_list_new (NULL);
-
-    dropdown = gtk_drop_down_new (G_LIST_MODEL (store), NULL);
-
-    return dropdown;
-}
-
 static void
 dropdown_append (GtkWidget *dropdown, const gchar *display_text)
 {
@@ -321,7 +308,7 @@ construct_widget (PpPPDOptionWidget *self)
             break;
 
         case PPD_UI_PICKONE:
-            self->dropdown = dropdown_new ();
+            self->dropdown = pp_drop_down_new ();
 
             for (i = 0; i < self->option->num_choices; i++) {
                 dropdown_append (self->dropdown, ppd_choice_translate (&self->option->choices[i]));
@@ -333,7 +320,7 @@ construct_widget (PpPPDOptionWidget *self)
             break;
 
         case PPD_UI_PICKMANY:
-            self->dropdown = dropdown_new ();
+            self->dropdown = pp_drop_down_new ();
 
             for (i = 0; i < self->option->num_choices; i++) {
                 dropdown_append (self->dropdown, ppd_choice_translate (&self->option->choices[i]));

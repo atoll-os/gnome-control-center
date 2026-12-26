@@ -193,4 +193,7 @@ void shift_string_left (gchar *str);
 
 gboolean printer_name_is_valid (const gchar *str);
 
+/* A choice of texts; its button gets narrower than the longest of them */
+GtkWidget *pp_drop_down_new (void);
+
 G_END_DECLS

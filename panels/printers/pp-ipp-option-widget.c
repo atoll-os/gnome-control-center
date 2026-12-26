@@ -149,19 +149,6 @@ pp_ipp_option_widget_new (IPPAttribute *attr_supported, IPPAttribute *attr_defau
     return (GtkWidget *) self;
 }
 
-static GtkWidget *
-dropdown_new (void)
-{
-    GtkStringList *store = NULL;
-    GtkWidget *dropdown;
-
-    store = gtk_string_list_new (NULL);
-
-    dropdown = gtk_drop_down_new (G_LIST_MODEL (store), NULL);
-
-    return dropdown;
-}
-
 static void
 dropdown_append (GtkWidget *dropdown, const gchar *display_text)
 {
@@ -312,7 +299,7 @@ construct_widget (PpIPPOptionWidget *self)
                 break;
 
             case IPP_ATTRIBUTE_TYPE_INTEGER:
-                self->dropdown = dropdown_new ();
+                self->dropdown = pp_drop_down_new ();
 
                 for (i = 0; i < self->option_supported->num_of_values; i++) {
                     g_autofree gchar *value = NULL;
@@ -327,7 +314,7 @@ construct_widget (PpIPPOptionWidget *self)
                 break;
 
             case IPP_ATTRIBUTE_TYPE_STRING:
-                self->dropdown = dropdown_new ();
+                self->dropdown = pp_drop_down_new ();
 
                 for (i = 0; i < self->option_supported->num_of_values; i++)
                     dropdown_append (self->dropdown,
