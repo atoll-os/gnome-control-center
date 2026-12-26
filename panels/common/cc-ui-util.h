@@ -24,3 +24,4 @@
 
 gboolean cc_util_keynav_propagate_vertical (GtkWidget *self, GtkDirectionType direction);
 gboolean cc_util_keynav_propagate_up (GtkWidget *self, GtkDirectionType direction);
+void cc_util_update_touch_dialogs (GtkWidget *content, GListModel *dialogs);

@@ -296,6 +296,34 @@ test_dialogs (void)
 #endif
 }
 
+/* Another panel closes a dialog and the one it opened */
+static void
+test_dialogs_closed (void)
+{
+    GtkWidget *window = new_window (NARROW);
+    g_autoptr(GListModel) dialogs = adw_application_window_get_dialogs (ADW_APPLICATION_WINDOW (window));
+
+    /* the last panel may be any of them */
+    g_assert_true (cc_window_set_active_panel_from_id (CC_WINDOW (window), "harbour", NULL, NULL));
+    spin (200);
+
+    for (int i = 0; i < 2; i++) {
+        AdwDialog *dialog = adw_dialog_new ();
+
+        adw_dialog_set_child (dialog, gtk_label_new ("Content"));
+        /* some of them ask first */
+        adw_dialog_set_can_close (dialog, FALSE);
+        adw_dialog_present (dialog, window);
+        spin (200);
+    }
+    g_assert_cmpint (g_list_model_get_n_items (dialogs), ==, 2);
+
+    g_assert_true (cc_window_set_active_panel_from_id (CC_WINDOW (window), "island", NULL, NULL));
+    spin (300);
+    g_assert_cmpint (g_list_model_get_n_items (dialogs), ==, 0);
+    gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* The actions of the menu, in their order */
 static void
 add_actions (GMenuModel *model, GString *actions)
@@ -443,6 +471,7 @@ main (int argc, char **argv)
     g_test_add_func ("/window-narrow/search-narrow", test_search_narrow);
     g_test_add_func ("/window-narrow/search-wide", test_search_wide);
     g_test_add_func ("/window-narrow/dialogs", test_dialogs);
+    g_test_add_func ("/window-narrow/dialogs-closed", test_dialogs_closed);
     g_test_add_func ("/window-narrow/menu-narrow", test_menu_narrow);
     g_test_add_func ("/window-narrow/menu-wide", test_menu_wide);
 

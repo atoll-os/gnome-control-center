@@ -53,3 +53,27 @@ cc_util_keynav_propagate_up (GtkWidget *self, GtkDirectionType direction)
         return FALSE;
     }
 }
+
+/**
+ * cc_util_update_touch_dialogs:
+ * @content: what a window has inside of it
+ * @dialogs: the dialogs that are open in this window
+ *
+ * Priel's class "priel-touch" makes the buttons in a header bar larger for a
+ * finger. The dialogs are not inside of the content that has it, so each of
+ * them gets it, or loses it, as the content does.
+ */
+void
+cc_util_update_touch_dialogs (GtkWidget *content, GListModel *dialogs)
+{
+    gboolean touch = gtk_widget_has_css_class (content, "priel-touch");
+
+    for (guint i = 0; i < g_list_model_get_n_items (dialogs); i++) {
+        g_autoptr(GtkWidget) dialog = g_list_model_get_item (dialogs, i);
+
+        if (touch)
+            gtk_widget_add_css_class (dialog, "priel-touch");
+        else
+            gtk_widget_remove_css_class (dialog, "priel-touch");
+    }
+}
