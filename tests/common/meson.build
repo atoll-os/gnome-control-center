@@ -74,4 +74,25 @@ if xvfb_run.found() and find_program('xauth', required: false).found()
     env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=test', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
     timeout: 60,
   )
+
+  test_dialogs_narrow = executable(
+    'test-dialogs-narrow',
+    ['test-dialogs-narrow.c', global_shortcuts_dialog_sources],
+    include_directories: [top_inc, common_inc],
+    dependencies: shell_deps + [keyboard_panel_dep, dependency('libgxdp'), libtestshell_dep],
+    c_args: cflags,
+    # a printer without a server
+    link_args: [
+      '-Wl,--wrap=get_ipp_attributes_async',
+      '-Wl,--wrap=get_named_dest_async',
+      '-Wl,--wrap=printer_get_ppd_async',
+    ],
+  )
+  test(
+    'test-dialogs-narrow',
+    find_program('dbus-run-session'),
+    args: ['--', xvfb_run, '-a', test_dialogs_narrow],
+    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
+    timeout: 180,
+  )
 endif
