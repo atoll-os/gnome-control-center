@@ -43,7 +43,7 @@ enum {
 };
 
 struct _PpPPDSelectionDialog {
-    AdwWindow parent_instance;
+    AdwDialog parent_instance;
 
     GtkButton *ppd_selection_select_button;
     GtkTreeView *ppd_selection_manufacturers_treeview;
@@ -60,7 +60,7 @@ struct _PpPPDSelectionDialog {
     PPDList *list;
 };
 
-G_DEFINE_FINAL_TYPE (PpPPDSelectionDialog, pp_ppd_selection_dialog, ADW_TYPE_WINDOW)
+G_DEFINE_FINAL_TYPE (PpPPDSelectionDialog, pp_ppd_selection_dialog, ADW_TYPE_DIALOG)
 
 static void
 manufacturer_selection_changed_cb (PpPPDSelectionDialog *self)
@@ -220,6 +220,17 @@ populate_dialog (PpPPDSelectionDialog *self)
     }
 }
 
+/* Only once: a sheet takes taps until it is off the screen */
+static void
+respond (PpPPDSelectionDialog *self, gint response_id)
+{
+    UserResponseCallback callback = self->user_callback;
+
+    self->user_callback = NULL;
+    if (callback != NULL)
+        callback (ADW_DIALOG (self), response_id, self->user_data);
+}
+
 static void
 select_cb (PpPPDSelectionDialog *self)
 {
@@ -241,13 +252,13 @@ select_cb (PpPPDSelectionDialog *self)
         }
     }
 
-    self->user_callback (GTK_WINDOW (self), GTK_RESPONSE_OK, self->user_data);
+    respond (self, GTK_RESPONSE_OK);
 }
 
 static void
 cancel_cb (PpPPDSelectionDialog *self)
 {
-    self->user_callback (GTK_WINDOW (self), GTK_RESPONSE_CANCEL, self->user_data);
+    respond (self, GTK_RESPONSE_CANCEL);
 }
 
 PpPPDSelectionDialog *
@@ -270,14 +281,10 @@ pp_ppd_selection_dialog_new (PPDList *ppd_list, const gchar *manufacturer, UserR
     return self;
 }
 
-static gboolean
-pp_ppd_selection_dialog_close_request (GtkWindow *window)
+static void
+pp_ppd_selection_dialog_close_attempt (AdwDialog *dialog)
 {
-    PpPPDSelectionDialog *self = PP_PPD_SELECTION_DIALOG (window);
-
-    cancel_cb (self);
-
-    return GDK_EVENT_STOP;
+    cancel_cb (PP_PPD_SELECTION_DIALOG (dialog));
 }
 
 static void
@@ -295,7 +302,7 @@ pp_ppd_selection_dialog_dispose (GObject *object)
 void
 pp_ppd_selection_dialog_class_init (PpPPDSelectionDialogClass *klass)
 {
-    GtkWindowClass *window_class = GTK_WINDOW_CLASS (klass);
+    AdwDialogClass *dialog_class = ADW_DIALOG_CLASS (klass);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
     GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
@@ -310,9 +317,7 @@ pp_ppd_selection_dialog_class_init (PpPPDSelectionDialogClass *klass)
     gtk_widget_class_bind_template_callback (widget_class, cancel_cb);
 
     object_class->dispose = pp_ppd_selection_dialog_dispose;
-    window_class->close_request = pp_ppd_selection_dialog_close_request;
-
-    gtk_widget_class_add_binding_action (widget_class, GDK_KEY_Escape, GDK_NO_MODIFIER_MASK, "window.close", NULL);
+    dialog_class->close_attempt = pp_ppd_selection_dialog_close_attempt;
 }
 
 void

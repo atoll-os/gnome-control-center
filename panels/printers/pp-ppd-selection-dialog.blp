@@ -1,16 +1,26 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $PpPPDSelectionDialog: Adw.Window {
-  width-request: 600;
-  height-request: 400;
+template $PpPPDSelectionDialog: Adw.Dialog {
+  content-width: 600;
+  content-height: 400;
+  width-request: 300;
+  height-request: 200;
   title: _("Select Printer Driver");
-  modal: true;
-  destroy-with-parent: true;
+  can-close: false;
 
-  content: Adw.ToolbarView {
+  /* no room for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      header_bar.show-title: false;
+    }
+  }
+
+  child: Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 
@@ -18,6 +28,7 @@ template $PpPPDSelectionDialog: Adw.Window {
       Button ppd_selection_cancel_button {
         label: _("_Cancel");
         use-underline: true;
+        can-shrink: true;
         clicked => $cancel_cb(template);
       }
 
@@ -25,6 +36,7 @@ template $PpPPDSelectionDialog: Adw.Window {
       Button ppd_selection_select_button {
         label: _("_Select");
         use-underline: true;
+        can-shrink: true;
         sensitive: false;
         clicked => $select_cb(template);
 

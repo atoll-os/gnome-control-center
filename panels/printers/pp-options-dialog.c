@@ -41,10 +41,12 @@
 #include "pp-utils.h"
 
 struct _PpOptionsDialog {
-    AdwWindow parent_instance;
+    AdwDialog parent_instance;
 
     GtkTreeSelection *categories_selection;
     GtkTreeView *categories_treeview;
+    GtkStringList *categories;
+    GtkDropDown *categories_dropdown;
     GtkNotebook *notebook;
     GtkStack *stack;
     AdwWindowTitle *title_widget;
@@ -63,7 +65,7 @@ struct _PpOptionsDialog {
     gboolean sensitive;
 };
 
-G_DEFINE_FINAL_TYPE (PpOptionsDialog, pp_options_dialog, ADW_TYPE_WINDOW)
+G_DEFINE_FINAL_TYPE (PpOptionsDialog, pp_options_dialog, ADW_TYPE_DIALOG)
 
 enum {
     CATEGORY_IDS_COLUMN = 0,
@@ -259,6 +261,26 @@ grid_is_empty (GtkWidget *grid)
     return gtk_widget_get_first_child (grid) == NULL;
 }
 
+/* A label that leaves room for the option beside it */
+static GtkWidget *
+option_label_new (const gchar *text, GtkWidget *widget)
+{
+    GtkWidget *label = gtk_label_new (text);
+
+    gtk_label_set_mnemonic_widget (GTK_LABEL (label), widget);
+    gtk_label_set_wrap (GTK_LABEL (label), TRUE);
+    gtk_label_set_wrap_mode (GTK_LABEL (label), PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_justify (GTK_LABEL (label), GTK_JUSTIFY_RIGHT);
+    gtk_label_set_xalign (GTK_LABEL (label), 1);
+    gtk_label_set_width_chars (GTK_LABEL (label), 10);
+    gtk_widget_add_css_class (label, "dim-label");
+    gtk_widget_set_halign (label, GTK_ALIGN_END);
+    gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_start (label, 10);
+
+    return label;
+}
+
 static GtkWidget *
 ipp_option_add (IPPAttribute *attr_supported, IPPAttribute *attr_default, const gchar *option_name,
                 const gchar *option_display_name, const gchar *printer_name, GtkWidget *grid, gboolean sensitive)
@@ -273,12 +295,7 @@ ipp_option_add (IPPAttribute *attr_supported, IPPAttribute *attr_default, const 
         gtk_widget_set_sensitive (widget, sensitive);
         position = grid_get_height (grid);
 
-        label = gtk_label_new (option_display_name);
-        gtk_label_set_mnemonic_widget (GTK_LABEL (label), widget);
-        gtk_widget_add_css_class (label, "dim-label");
-        gtk_widget_set_halign (label, GTK_ALIGN_END);
-        gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-        gtk_widget_set_margin_start (label, 10);
+        label = option_label_new (option_display_name, widget);
         gtk_grid_attach (GTK_GRID (grid), label, 0, position, 1, 1);
 
         gtk_widget_set_margin_start (widget, 20);
@@ -301,12 +318,7 @@ ppd_option_add (ppd_option_t option, const gchar *printer_name, GtkWidget *grid,
         gtk_widget_set_sensitive (widget, sensitive);
         position = grid_get_height (grid);
 
-        label = gtk_label_new (ppd_option_name_translate (&option));
-        gtk_label_set_mnemonic_widget (GTK_LABEL (label), widget);
-        gtk_widget_add_css_class (label, "dim-label");
-        gtk_widget_set_halign (label, GTK_ALIGN_END);
-        gtk_widget_set_valign (label, GTK_ALIGN_CENTER);
-        gtk_widget_set_margin_start (label, 10);
+        label = option_label_new (ppd_option_name_translate (&option), widget);
         gtk_grid_attach (GTK_GRID (grid), label, 0, position, 1, 1);
 
         gtk_widget_set_margin_start (widget, 20);
@@ -356,6 +368,7 @@ tab_add (PpOptionsDialog *self, const gchar *tab_name, GtkWidget *grid)
 
             gtk_list_store_append (store, &iter);
             gtk_list_store_set (store, &iter, CATEGORY_IDS_COLUMN, id, CATEGORY_NAMES_COLUMN, tab_name, -1);
+            gtk_string_list_append (self->categories, tab_name);
 
             if (unref_store) {
                 gtk_tree_view_set_model (self->categories_treeview, GTK_TREE_MODEL (store));
@@ -381,7 +394,23 @@ category_selection_changed_cb (PpOptionsDialog *self)
 
     if (id >= 0) {
         gtk_notebook_set_current_page (self->notebook, id);
+        /* the pages have the same order in both */
+        gtk_drop_down_set_selected (self->categories_dropdown, id);
     }
+}
+
+static void
+category_selected_cb (PpOptionsDialog *self)
+{
+    guint selected = gtk_drop_down_get_selected (self->categories_dropdown);
+    g_autoptr(GtkTreePath) path = NULL;
+
+    /* the first one is selected before the list has it */
+    if (selected == GTK_INVALID_LIST_POSITION || gtk_tree_view_get_model (self->categories_treeview) == NULL)
+        return;
+
+    path = gtk_tree_path_new_from_indices (selected, -1);
+    gtk_tree_selection_select_path (self->categories_selection, path);
 }
 
 static void
@@ -565,7 +594,8 @@ get_ipp_attributes_cb (GHashTable *table, gpointer user_data)
     if (self->ipp_attributes)
         g_hash_table_unref (self->ipp_attributes);
 
-    self->ipp_attributes = g_hash_table_ref (table);
+    /* there is none when the printer does not answer */
+    self->ipp_attributes = table != NULL ? g_hash_table_ref (table) : NULL;
     self->ipp_attributes_set = TRUE;
 
     if (self->ppd_filename_set && self->destination_set) {
@@ -725,16 +755,17 @@ pp_options_dialog_class_init (PpOptionsDialogClass *klass)
     gtk_widget_class_set_template_from_resource (widget_class,
                                                  "/org/gnome/control-center/printers/pp-options-dialog.ui");
 
+    gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, categories);
+    gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, categories_dropdown);
     gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, categories_selection);
     gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, categories_treeview);
     gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, notebook);
     gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, stack);
     gtk_widget_class_bind_template_child (widget_class, PpOptionsDialog, title_widget);
 
+    gtk_widget_class_bind_template_callback (widget_class, category_selected_cb);
     gtk_widget_class_bind_template_callback (widget_class, category_selection_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, test_page_cb);
-
-    gtk_widget_class_add_binding_action (widget_class, GDK_KEY_Escape, GDK_NO_MODIFIER_MASK, "window.close", NULL);
 }
 
 void

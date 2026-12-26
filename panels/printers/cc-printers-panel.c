@@ -268,6 +268,7 @@ cc_printers_panel_dispose (GObject *object)
 {
     CcPrintersPanel *self = CC_PRINTERS_PANEL (object);
 
+    g_clear_weak_pointer (&self->pp_new_printer_dialog);
     detach_from_cups_notifier (CC_PRINTERS_PANEL (object));
 
     if (self->deleted_printer_name != NULL) {
@@ -764,7 +765,7 @@ printer_add_async_cb (GObject *source_object, GAsyncResult *res, gpointer user_d
 }
 
 static void
-new_printer_dialog_response_cb (GtkWindow *_dialog, gint response_id, gpointer user_data)
+new_printer_dialog_response_cb (AdwDialog *_dialog, gint response_id, gpointer user_data)
 {
     CcPrintersPanel *self = (CcPrintersPanel *) user_data;
     PpNewPrinterDialog *pp_new_printer_dialog = PP_NEW_PRINTER_DIALOG (_dialog);
@@ -779,21 +780,17 @@ new_printer_dialog_response_cb (GtkWindow *_dialog, gint response_id, gpointer u
         pp_new_printer_add_async (new_printer, cc_panel_get_cancellable (CC_PANEL (self)), printer_add_async_cb, self);
     }
 
-    gtk_window_destroy (GTK_WINDOW (pp_new_printer_dialog));
-    self->pp_new_printer_dialog = NULL;
+    adw_dialog_force_close (_dialog);
+    g_clear_weak_pointer (&self->pp_new_printer_dialog);
 }
 
 static void
 printer_add_cb (CcPrintersPanel *self)
 {
-    GtkNative *native;
+    g_set_weak_pointer (&self->pp_new_printer_dialog,
+                        pp_new_printer_dialog_new (self->all_ppds_list, new_printer_dialog_response_cb, self));
 
-    native = gtk_widget_get_native (GTK_WIDGET (self));
-    self->pp_new_printer_dialog = pp_new_printer_dialog_new (self->all_ppds_list, new_printer_dialog_response_cb, self);
-
-    gtk_window_set_transient_for (GTK_WINDOW (self->pp_new_printer_dialog), GTK_WINDOW (native));
-
-    gtk_window_present (GTK_WINDOW (self->pp_new_printer_dialog));
+    adw_dialog_present (ADW_DIALOG (self->pp_new_printer_dialog), GTK_WIDGET (self));
 }
 
 static void

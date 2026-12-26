@@ -117,7 +117,7 @@ set_ppd_cb (const gchar *printer_name, gboolean success, gpointer user_data)
 }
 
 static void
-ppd_selection_dialog_response_cb (GtkWindow *dialog, gint response_id, gpointer user_data)
+ppd_selection_dialog_response_cb (AdwDialog *dialog, gint response_id, gpointer user_data)
 {
     PpDetailsDialog *self = (PpDetailsDialog *) user_data;
 
@@ -133,8 +133,8 @@ ppd_selection_dialog_response_cb (GtkWindow *dialog, gint response_id, gpointer 
         }
     }
 
-    gtk_window_destroy (GTK_WINDOW (self->pp_ppd_selection_dialog));
-    self->pp_ppd_selection_dialog = NULL;
+    adw_dialog_force_close (dialog);
+    g_clear_weak_pointer (&self->pp_ppd_selection_dialog);
 }
 
 static void
@@ -153,7 +153,6 @@ select_ppd_in_dialog (PpDetailsDialog *self)
 {
     g_autofree gchar *device_id = NULL;
     g_autofree gchar *manufacturer = NULL;
-    GtkWindow *toplevel;
 
     g_set_str (&self->ppd_file_name, cupsGetPPD (self->printer_name));
 
@@ -178,13 +177,11 @@ select_ppd_in_dialog (PpDetailsDialog *self)
             get_all_ppds_async (self->cancellable, get_all_ppds_async_cb, self);
         }
 
-        self->pp_ppd_selection_dialog =
-            pp_ppd_selection_dialog_new (self->all_ppds_list, manufacturer, ppd_selection_dialog_response_cb, self);
+        g_set_weak_pointer (
+            &self->pp_ppd_selection_dialog,
+            pp_ppd_selection_dialog_new (self->all_ppds_list, manufacturer, ppd_selection_dialog_response_cb, self));
 
-        toplevel = GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (self)));
-        gtk_window_set_transient_for (GTK_WINDOW (self->pp_ppd_selection_dialog), toplevel);
-
-        gtk_widget_set_visible (GTK_WIDGET (self->pp_ppd_selection_dialog), TRUE);
+        adw_dialog_present (ADW_DIALOG (self->pp_ppd_selection_dialog), GTK_WIDGET (self));
     }
 }
 
@@ -272,6 +269,7 @@ pp_details_dialog_dispose (GObject *object)
 {
     PpDetailsDialog *self = PP_DETAILS_DIALOG (object);
 
+    g_clear_weak_pointer (&self->pp_ppd_selection_dialog);
     g_clear_pointer (&self->printer_name, g_free);
     g_clear_pointer (&self->ppd_file_name, g_free);
 

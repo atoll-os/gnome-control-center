@@ -20,6 +20,7 @@
 #pragma once
 
 #include <cups/cups.h>
+#include <adwaita.h>
 #include <gtk/gtk.h>
 
 #include "pp-print-device.h"
@@ -34,7 +35,7 @@
 
 G_BEGIN_DECLS
 
-typedef void (*UserResponseCallback) (GtkWindow *dialog, gint response_id, gpointer user_data);
+typedef void (*UserResponseCallback) (AdwDialog *dialog, gint response_id, gpointer user_data);
 
 /*
  * Match level of PPD driver.

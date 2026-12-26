@@ -941,3 +941,12 @@ row.split-row box.header {
   margin-top: 9px;
   margin-bottom: 3px;
 }
+
+/* Priel's "priel-touch" does not reach a button inside of a stack: the same for "Add Printer" */
+.priel-touch headerbar stack.touch-buttons > button {
+  margin: -5px;
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  outline-offset: -7px;
+}
