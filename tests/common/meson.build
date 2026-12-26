@@ -59,4 +59,19 @@ if xvfb_run.found() and find_program('xauth', required: false).found()
     env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
     timeout: 60,
   )
+
+  test_window_narrow = executable(
+    'test-window-narrow',
+    'test-window-narrow.c',
+    include_directories: [top_inc, common_inc],
+    dependencies: shell_deps + [libtestshell_dep],
+    c_args: cflags,
+  )
+  test(
+    'test-window-narrow',
+    find_program('dbus-run-session'),
+    args: ['--', xvfb_run, '-a', test_window_narrow],
+    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
+    timeout: 60,
+  )
 endif

@@ -255,6 +255,12 @@ common_deps = [
   gtk_dep,
 ]
 
+# Atoll's touch widgets: buttons of 44 px for a finger in the header bars of a narrow window
+priel_dep = dependency('priel-0', version: '>= 0.0.9', required: get_option('priel'))
+config_h.set('HAVE_PRIEL', priel_dep.found(),
+             description: 'Define to 1 if Priel is available')
+common_deps += priel_dep
+
 polkit_gobject_dep = dependency('polkit-gobject-1', version: '>= 0.103')
 # Also verify that polkit ITS files exist:
 # https://gitlab.gnome.org/GNOME/gnome-control-center/-/issues/491

@@ -23,6 +23,9 @@
 
 #include <adwaita.h>
 #include <gio/gio.h>
+#ifdef HAVE_PRIEL
+#include <priel.h>
+#endif
 #include <glib.h>
 #include <glib/gi18n.h>
 
@@ -285,6 +288,11 @@ cc_application_startup (GApplication *application)
     g_action_map_add_action_entries (G_ACTION_MAP (self), cc_app_actions, G_N_ELEMENTS (cc_app_actions), self);
 
     G_APPLICATION_CLASS (cc_application_parent_class)->startup (application);
+
+#ifdef HAVE_PRIEL
+    /* its style for the header bars of a narrow window */
+    priel_init ();
+#endif
 
     gtk_window_set_default_icon_name (APPLICATION_ID);
 

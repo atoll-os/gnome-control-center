@@ -45,6 +45,18 @@ jobs:
           # the potfiles check sorts with en_US.UTF-8, which the locales package does not generate on its own
           localedef -i en_US -f UTF-8 en_US.UTF-8
 
+      - name: Install Priel
+        # Debian does not have it; from the archive the packages of Atoll come from
+        run: |
+          base=https://raw.githubusercontent.com/atoll-os/atoll/main/atoll/archive
+          apt-get install -y -qq --no-install-recommends curl
+          curl -fsSL -o /usr/share/keyrings/atoll-archive-keyring.gpg "$base/atoll-archive-keyring.gpg"
+          curl -fsSL -o /etc/apt/sources.list.d/atoll.sources "$base/atoll.sources"
+          # nothing else of it: the rest of the build is against Debian
+          printf 'Package: *\nPin: release n=atoll\nPin-Priority: 1\n' > /etc/apt/preferences.d/atoll
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends libpriel-0-dev
+
       - name: Fetch the subprojects
         run: |
           # the subprojects the build cannot download, each at the commit 51.1 pins
@@ -60,7 +72,7 @@ jobs:
           subproject libgxdp https://gitlab.gnome.org/GNOME/libgxdp.git df896e3412b749947bc6f62a91a1aac8e6b6d19b
 
       - name: Configure
-        run: meson setup _build --wrap-mode=nodownload
+        run: meson setup _build --wrap-mode=nodownload -Dpriel=enabled
 
       - name: Compile
         run: meson compile -C _build

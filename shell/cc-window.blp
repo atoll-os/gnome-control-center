@@ -10,10 +10,25 @@ template $CcWindow: Adw.ApplicationWindow {
 
     setters {
       split_view.collapsed: true;
+      search_button.visible: false;
+      search_bar.visible: false;
+      bottom_search.visible: true;
+      search_entry.height-request: 44;
     }
   }
 
+  Adw.Breakpoint wide_break_point {
+    condition ("min-width: 600sp")
+  }
+
   content: Adw.NavigationSplitView split_view {
+    /* Priel's: the buttons in the header bars are 44 px for a finger.
+     * wide_break_point takes it away, with a setter that is in the code, as
+     * Blueprint has none for a list of strings. */
+    styles [
+      "priel-touch",
+    ]
+
     notify::collapsed => $on_split_view_collapsed_changed_cb(template);
 
     sidebar: Adw.NavigationPage {
@@ -45,12 +60,28 @@ template $CcWindow: Adw.ApplicationWindow {
           SearchEntry search_entry {
             hexpand: true;
             placeholder-text: _("Search settings");
+
+            accessibility {
+              label: _("Search settings");
+            }
+
             activate => $search_entry_activate_cb(template);
+            stop-search => $search_entry_stop_cb(template);
 
             EventControllerKey {
               key-pressed => $search_entry_key_pressed_cb(template);
             }
           }
+        }
+
+        /* where the search entry is while the window is narrow */
+        [bottom]
+        Adw.Bin bottom_search {
+          visible: false;
+
+          styles [
+            "toolbar",
+          ]
         }
 
         content: ScrolledWindow {

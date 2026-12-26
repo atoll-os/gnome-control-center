@@ -49,12 +49,14 @@ struct _CcWindow {
     AdwApplicationWindow parent;
 
     AdwBreakpoint *break_point;
+    AdwBreakpoint *wide_break_point;
 
     AdwNavigationView *navigation;
     AdwNavigationSplitView *split_view;
     CcPanelList *panel_list;
     GtkSearchBar *search_bar;
     GtkSearchEntry *search_entry;
+    AdwBin *bottom_search;
 
     GtkWidget *old_panel;
     GtkWidget *current_panel;
@@ -409,6 +411,39 @@ switch_to_previous_panel (CcWindow *self)
 
 /* Callbacks */
 
+static gboolean
+search_is_at_bottom (CcWindow *self)
+{
+    return adw_bin_get_child (self->bottom_search) != NULL;
+}
+
+/* In a narrow window the search entry is always there, below the list and in
+ * reach of the thumb. Otherwise it is in the search bar, which the button in
+ * the header bar opens. */
+static void
+move_search_entry (CcWindow *self, gboolean to_bottom)
+{
+    g_autoptr (GtkWidget) entry = g_object_ref (GTK_WIDGET (self->search_entry));
+
+    if (to_bottom == search_is_at_bottom (self))
+        return;
+
+    if (to_bottom) {
+        gtk_search_bar_set_key_capture_widget (self->search_bar, NULL);
+        gtk_search_bar_set_child (self->search_bar, NULL);
+        gtk_search_bar_set_search_mode (self->search_bar, FALSE);
+        adw_bin_set_child (self->bottom_search, entry);
+        gtk_search_entry_set_key_capture_widget (self->search_entry, GTK_WIDGET (self->panel_list));
+    } else {
+        gtk_search_entry_set_key_capture_widget (self->search_entry, NULL);
+        adw_bin_set_child (self->bottom_search, NULL);
+        gtk_search_bar_set_child (self->search_bar, entry);
+        gtk_search_bar_set_key_capture_widget (self->search_bar, GTK_WIDGET (self));
+        if (*gtk_editable_get_text (GTK_EDITABLE (self->search_entry)) != '\0')
+            gtk_search_bar_set_search_mode (self->search_bar, TRUE);
+    }
+}
+
 static void
 on_split_view_collapsed_changed_cb (CcWindow *self)
 {
@@ -422,6 +457,8 @@ on_split_view_collapsed_changed_cb (CcWindow *self)
     selection_mode = collapsed ? GTK_SELECTION_NONE : GTK_SELECTION_SINGLE;
     cc_panel_list_set_selection_mode (self->panel_list, selection_mode);
 
+    move_search_entry (self, collapsed);
+
     g_object_notify (G_OBJECT (self), "collapsed");
 }
 
@@ -433,6 +470,10 @@ show_panel_cb (CcWindow *self, const gchar *panel_id, const gchar *parent_id)
 
     if (!panel_id)
         return;
+
+    /* the way back leads to the list, not to the results */
+    if (search_is_at_bottom (self))
+        gtk_editable_set_text (GTK_EDITABLE (self->search_entry), "");
 
     if (!parent_id) {
         set_active_panel_from_id (self, panel_id, NULL, TRUE, FALSE, NULL);
@@ -457,7 +498,18 @@ search_entry_activate_cb (CcWindow *self)
 
     changed = cc_panel_list_activate (self->panel_list);
 
-    gtk_search_bar_set_search_mode (self->search_bar, !changed);
+    if (!search_is_at_bottom (self))
+        gtk_search_bar_set_search_mode (self->search_bar, !changed);
+}
+
+static void
+search_entry_stop_cb (CcWindow *self)
+{
+    /* the search bar does this itself */
+    if (search_is_at_bottom (self)) {
+        gtk_editable_set_text (GTK_EDITABLE (self->search_entry), "");
+        gtk_widget_child_focus (GTK_WIDGET (self->panel_list), GTK_DIR_TAB_FORWARD);
+    }
 }
 
 static gboolean
@@ -482,7 +534,8 @@ search_shortcut_cb (GtkWidget *widget, GVariant *args, gpointer user_data)
     if (view != CC_PANEL_LIST_MAIN && view != CC_PANEL_LIST_SEARCH)
         return GDK_EVENT_PROPAGATE;
 
-    gtk_search_bar_set_search_mode (self->search_bar, TRUE);
+    if (!search_is_at_bottom (self))
+        gtk_search_bar_set_search_mode (self->search_bar, TRUE);
     gtk_widget_grab_focus (GTK_WIDGET (self->search_entry));
 
     return GDK_EVENT_STOP;
@@ -687,6 +740,10 @@ search_entry_key_pressed_cb (CcWindow *self, guint keyval, guint keycode, GdkMod
         if (!toplevel)
             return FALSE;
 
+        /* the results are above the entry */
+        if (search_is_at_bottom (self))
+            return gtk_widget_child_focus (GTK_WIDGET (self->panel_list), GTK_DIR_TAB_FORWARD);
+
         return gtk_widget_child_focus (toplevel, GTK_DIR_TAB_FORWARD);
     }
 
@@ -749,14 +806,17 @@ cc_window_class_init (CcWindowClass *klass)
                                      (GtkWidgetActionActivateFunc) navigation_push_cb);
 
     gtk_widget_class_bind_template_child (widget_class, CcWindow, break_point);
+    gtk_widget_class_bind_template_child (widget_class, CcWindow, wide_break_point);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, navigation);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, split_view);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, panel_list);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, search_bar);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, search_entry);
+    gtk_widget_class_bind_template_child (widget_class, CcWindow, bottom_search);
 
     gtk_widget_class_bind_template_callback (widget_class, on_split_view_collapsed_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, search_entry_activate_cb);
+    gtk_widget_class_bind_template_callback (widget_class, search_entry_stop_cb);
     gtk_widget_class_bind_template_callback (widget_class, show_panel_cb);
     gtk_widget_class_bind_template_callback (widget_class, search_entry_key_pressed_cb);
 
@@ -774,7 +834,14 @@ cc_window_class_init (CcWindowClass *klass)
 static void
 cc_window_init (CcWindow *self)
 {
+    static const char *const wide_classes[] = { "wide", NULL };
+    g_auto (GValue) classes = G_VALUE_INIT;
+
     gtk_widget_init_template (GTK_WIDGET (self));
+
+    g_value_init (&classes, G_TYPE_STRV);
+    g_value_set_boxed (&classes, wide_classes);
+    adw_breakpoint_add_setter (self->wide_break_point, G_OBJECT (self->split_view), "css-classes", &classes);
 
     self->settings = g_settings_new ("org.gnome.Settings");
     self->previous_panels = g_queue_new ();
@@ -796,7 +863,8 @@ cc_window_new (GtkApplication *application, CcShellModel *model)
 void
 cc_window_set_search_item (CcWindow *window, const char *search)
 {
-    gtk_search_bar_set_search_mode (window->search_bar, TRUE);
+    if (!search_is_at_bottom (window))
+        gtk_search_bar_set_search_mode (window->search_bar, TRUE);
     gtk_editable_set_text (GTK_EDITABLE (window->search_entry), search);
     gtk_editable_set_position (GTK_EDITABLE (window->search_entry), -1);
 }
