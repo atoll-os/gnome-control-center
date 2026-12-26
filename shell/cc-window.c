@@ -33,6 +33,9 @@
 #include <gtk/gtk.h>
 #include <string.h>
 #include <time.h>
+#ifdef HAVE_PRIEL
+#include <priel.h>
+#endif
 
 #include "cc-application.h"
 #include "cc-panel-list.h"
@@ -57,6 +60,9 @@ struct _CcWindow {
     GtkSearchBar *search_bar;
     GtkSearchEntry *search_entry;
     AdwBin *bottom_search;
+    GtkMenuButton *menu_button;
+    GMenuModel *primary_menu;
+    GListModel *dialogs;
 
     GtkWidget *old_panel;
     GtkWidget *current_panel;
@@ -444,6 +450,83 @@ move_search_entry (CcWindow *self, gboolean to_bottom)
     }
 }
 
+#ifdef HAVE_PRIEL
+/* A copy of the menu without the shortcuts: nobody can press them on a phone */
+static GMenuModel *
+create_sheet_menu (GMenuModel *model)
+{
+    GMenu *menu = g_menu_new ();
+
+    for (gint i = 0; i < g_menu_model_get_n_items (model); i++) {
+        g_autoptr(GMenuItem) item = g_menu_item_new_from_model (model, i);
+        g_autoptr(GMenuModel) section = g_menu_item_get_link (item, G_MENU_LINK_SECTION);
+        const gchar *action = NULL;
+
+        if (g_menu_item_get_attribute (item, G_MENU_ATTRIBUTE_ACTION, "&s", &action)
+            && g_str_equal (action, "app.shortcuts"))
+            continue;
+
+        if (section != NULL) {
+            g_autoptr(GMenuModel) copy = create_sheet_menu (section);
+
+            g_menu_item_set_section (item, copy);
+        }
+        g_menu_append_item (menu, item);
+    }
+
+    return G_MENU_MODEL (menu);
+}
+
+static void
+menu_sheet_closed_cb (CcWindow *self)
+{
+    gtk_menu_button_set_active (self->menu_button, FALSE);
+}
+
+/* Instead of a popover, while the window is narrow. The button stays active
+ * until the sheet is closed, as it does with a popover. */
+static void
+create_menu_sheet_cb (GtkMenuButton *button, gpointer user_data)
+{
+    CcWindow *self = CC_WINDOW (user_data);
+    g_autoptr(GMenuModel) menu = create_sheet_menu (self->primary_menu);
+    AdwDialog *sheet = priel_menu_sheet_new (menu);
+
+    adw_dialog_set_title (sheet, _("Main Menu"));
+    g_signal_connect_object (sheet, "closed", G_CALLBACK (menu_sheet_closed_cb), self, G_CONNECT_SWAPPED);
+    adw_dialog_present (sheet, GTK_WIDGET (self));
+}
+
+static void
+update_menu_button (CcWindow *self, gboolean narrow)
+{
+    if (narrow) {
+        gtk_menu_button_set_menu_model (self->menu_button, NULL);
+        gtk_menu_button_set_create_popup_func (self->menu_button, create_menu_sheet_cb, self, NULL);
+    } else {
+        gtk_menu_button_set_create_popup_func (self->menu_button, NULL, NULL, NULL);
+        gtk_menu_button_set_menu_model (self->menu_button, self->primary_menu);
+    }
+}
+#endif
+
+/* The dialogs are not inside of the split view, whose class makes the buttons
+ * in the header bars larger for a finger: they get it from here, all of them. */
+static void
+update_dialogs (CcWindow *self)
+{
+    gboolean touch = gtk_widget_has_css_class (GTK_WIDGET (self->split_view), "priel-touch");
+
+    for (guint i = 0; i < g_list_model_get_n_items (self->dialogs); i++) {
+        g_autoptr(GtkWidget) dialog = g_list_model_get_item (self->dialogs, i);
+
+        if (touch)
+            gtk_widget_add_css_class (dialog, "priel-touch");
+        else
+            gtk_widget_remove_css_class (dialog, "priel-touch");
+    }
+}
+
 static void
 on_split_view_collapsed_changed_cb (CcWindow *self)
 {
@@ -458,6 +541,9 @@ on_split_view_collapsed_changed_cb (CcWindow *self)
     cc_panel_list_set_selection_mode (self->panel_list, selection_mode);
 
     move_search_entry (self, collapsed);
+#ifdef HAVE_PRIEL
+    update_menu_button (self, collapsed);
+#endif
 
     g_object_notify (G_OBJECT (self), "collapsed");
 }
@@ -708,6 +794,10 @@ cc_window_dispose (GObject *object)
     g_clear_pointer (&self->current_panel_id, g_free);
     g_clear_object (&self->store);
     g_clear_object (&self->active_panel);
+    /* the open dialogs go with the window */
+    if (self->dialogs != NULL)
+        g_signal_handlers_disconnect_by_data (self->dialogs, self);
+    g_clear_object (&self->dialogs);
 
     G_OBJECT_CLASS (cc_window_parent_class)->dispose (object);
 }
@@ -813,6 +903,8 @@ cc_window_class_init (CcWindowClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcWindow, search_bar);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, search_entry);
     gtk_widget_class_bind_template_child (widget_class, CcWindow, bottom_search);
+    gtk_widget_class_bind_template_child (widget_class, CcWindow, menu_button);
+    gtk_widget_class_bind_template_child (widget_class, CcWindow, primary_menu);
 
     gtk_widget_class_bind_template_callback (widget_class, on_split_view_collapsed_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, search_entry_activate_cb);
@@ -842,6 +934,11 @@ cc_window_init (CcWindow *self)
     g_value_init (&classes, G_TYPE_STRV);
     g_value_set_boxed (&classes, wide_classes);
     adw_breakpoint_add_setter (self->wide_break_point, G_OBJECT (self->split_view), "css-classes", &classes);
+
+    self->dialogs = adw_application_window_get_dialogs (ADW_APPLICATION_WINDOW (self));
+    g_signal_connect_object (self->dialogs, "items-changed", G_CALLBACK (update_dialogs), self, G_CONNECT_SWAPPED);
+    g_signal_connect_object (self->split_view, "notify::css-classes", G_CALLBACK (update_dialogs), self,
+                             G_CONNECT_SWAPPED);
 
     self->settings = g_settings_new ("org.gnome.Settings");
     self->previous_panels = g_queue_new ();

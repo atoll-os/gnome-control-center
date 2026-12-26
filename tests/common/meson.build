@@ -71,7 +71,7 @@ if xvfb_run.found() and find_program('xauth', required: false).found()
     'test-window-narrow',
     find_program('dbus-run-session'),
     args: ['--', xvfb_run, '-a', test_window_narrow],
-    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=none', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
+    env: ['GDK_BACKEND=x11', 'GSK_RENDERER=cairo', 'GTK_A11Y=test', 'LC_ALL=C.UTF-8', 'GSETTINGS_BACKEND=memory'],
     timeout: 60,
   )
 endif

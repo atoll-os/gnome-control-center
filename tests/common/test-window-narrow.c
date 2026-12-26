@@ -1,6 +1,6 @@
 /*
- * The window as narrow as a phone's and as wide as a desktop's: how large the buttons in its header bars are for a
- * finger, and where the search entry is.
+ * The window as narrow as a phone's and as wide as a desktop's: how large the buttons in its header bars and in those
+ * of its dialogs are for a finger, where the search entry is, and what the main menu is.
  *
  * Copyright The Atoll authors
  *
@@ -243,6 +243,138 @@ test_search_wide (void)
     gtk_window_destroy (GTK_WINDOW (window));
 }
 
+static AdwDialog *
+visible_dialog (GtkWidget *window)
+{
+    return adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (window));
+}
+
+static void
+test_dialogs (void)
+{
+#ifdef HAVE_PRIEL
+    GtkWidget *window = new_window (NARROW);
+
+    /* the second one is opened in the wide window */
+    for (int i = 0; i < 2; i++) {
+        AdwDialog *dialog = adw_dialog_new ();
+        GtkWidget *view = adw_toolbar_view_new ();
+        GtkWidget *header = adw_header_bar_new ();
+        GtkWidget *button = gtk_button_new_from_icon_name ("list-add-symbolic");
+
+        adw_header_bar_pack_start (ADW_HEADER_BAR (header), button);
+        adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (view), header);
+        adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (view), gtk_label_new ("Content"));
+        adw_dialog_set_child (dialog, view);
+        adw_dialog_set_content_height (dialog, 400);
+        adw_dialog_present (dialog, window);
+        spin (300);
+        if (i == 0)
+            g_assert_cmpint (reach (window, button), >=, 21);
+        else
+            g_assert_cmpint (reach (window, button), <, 21);
+
+        /* an open dialog follows the window */
+        gtk_window_set_default_size (GTK_WINDOW (window), i == 0 ? WIDE : NARROW, 780);
+        spin (400);
+        if (i == 0)
+            g_assert_cmpint (reach (window, button), <, 21);
+        else
+            g_assert_cmpint (reach (window, button), >=, 21);
+
+        if (i == 0) {
+            adw_dialog_force_close (dialog);
+            spin (100);
+        }
+    }
+
+    /* with a dialog open */
+    gtk_window_destroy (GTK_WINDOW (window));
+    spin (100);
+#else
+    g_test_skip ("built without Priel");
+#endif
+}
+
+/* The actions of the menu, in their order */
+static void
+add_actions (GMenuModel *model, GString *actions)
+{
+    for (int i = 0; i < g_menu_model_get_n_items (model); i++) {
+        g_autoptr(GMenuModel) section = g_menu_model_get_item_link (model, i, G_MENU_LINK_SECTION);
+        g_autofree char *action = NULL;
+
+        if (section != NULL)
+            add_actions (section, actions);
+        else if (g_menu_model_get_item_attribute (model, i, G_MENU_ATTRIBUTE_ACTION, "s", &action))
+            g_string_append_printf (actions, "%s ", action);
+    }
+}
+
+static void
+test_menu_narrow (void)
+{
+#ifdef HAVE_PRIEL
+    GtkWidget *window = new_window (NARROW);
+    GtkWidget *button = find (window, GTK_TYPE_MENU_BUTTON, NULL);
+
+    gtk_test_accessible_assert_property (button, GTK_ACCESSIBLE_PROPERTY_LABEL, "Main Menu");
+
+    /* it opens a second time, too */
+    for (int i = 0; i < 2; i++) {
+        g_autoptr(GString) actions = g_string_new (NULL);
+        AdwDialog *sheet;
+
+        gtk_menu_button_popup (GTK_MENU_BUTTON (button));
+        spin (300);
+        sheet = visible_dialog (window);
+        g_assert_true (PRIEL_IS_MENU_SHEET (sheet));
+        g_assert_cmpstr (adw_dialog_get_title (sheet), ==, "Main Menu");
+        add_actions (priel_menu_sheet_get_menu_model (PRIEL_MENU_SHEET (sheet)), actions);
+        g_assert_cmpstr (actions->str, ==, "app.help app.about ");
+        g_assert_true (gtk_menu_button_get_active (GTK_MENU_BUTTON (button)));
+
+        if (i == 0) {
+            adw_dialog_close (sheet);
+            spin (300);
+            g_assert_null (visible_dialog (window));
+            g_assert_false (gtk_menu_button_get_active (GTK_MENU_BUTTON (button)));
+        }
+    }
+
+    /* with the sheet open */
+    gtk_window_destroy (GTK_WINDOW (window));
+    spin (100);
+#else
+    g_test_skip ("built without Priel");
+#endif
+}
+
+static void
+test_menu_wide (void)
+{
+    GtkWidget *window = new_window (WIDE);
+    GtkWidget *button = find (window, GTK_TYPE_MENU_BUTTON, NULL);
+
+    /* as upstream, also after the window was narrow */
+    for (int i = 0; i < 2; i++) {
+        g_autoptr(GString) actions = g_string_new (NULL);
+
+        g_assert_nonnull (gtk_menu_button_get_popover (GTK_MENU_BUTTON (button)));
+        add_actions (gtk_menu_button_get_menu_model (GTK_MENU_BUTTON (button)), actions);
+        g_assert_cmpstr (actions->str, ==, "app.shortcuts app.help app.about ");
+        gtk_window_set_default_size (GTK_WINDOW (window), NARROW, 780);
+        spin (400);
+        gtk_window_set_default_size (GTK_WINDOW (window), WIDE, 780);
+        spin (400);
+    }
+    gtk_menu_button_popup (GTK_MENU_BUTTON (button));
+    spin (200);
+    g_assert_null (visible_dialog (window));
+
+    gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* what the window needs of an installed Settings: the panels' desktop files and its own settings */
 static char *
 install_data (void)
@@ -310,6 +442,9 @@ main (int argc, char **argv)
     g_test_add_func ("/window-narrow/header-buttons", test_header_buttons);
     g_test_add_func ("/window-narrow/search-narrow", test_search_narrow);
     g_test_add_func ("/window-narrow/search-wide", test_search_wide);
+    g_test_add_func ("/window-narrow/dialogs", test_dialogs);
+    g_test_add_func ("/window-narrow/menu-narrow", test_menu_narrow);
+    g_test_add_func ("/window-narrow/menu-wide", test_menu_wide);
 
     result = g_test_run ();
     remove_data (dir);
