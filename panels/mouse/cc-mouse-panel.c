@@ -42,7 +42,6 @@ struct _CcMousePanel {
     AdwPreferencesGroup *mouse_group;
     CcSplitRow *mouse_scroll_direction_row;
     GtkScale *mouse_speed_scale;
-    GtkWindow *mouse_test;
 
     AdwToggleGroup *primary_toggle_group;
     CcSplitRow *two_finger_push_row;
@@ -276,8 +275,6 @@ setup_dialog (CcMousePanel *self)
     const char *active_toggle_name;
     gboolean left_handed;
 
-    self->mouse_test = GTK_WINDOW (cc_mouse_test_new ());
-
     left_handed = g_settings_get_boolean (self->mouse_settings, "left-handed");
     active_toggle_name = left_handed ? "right" : "left";
     adw_toggle_group_set_active_name (self->primary_toggle_group, active_toggle_name);
@@ -376,7 +373,6 @@ cc_mouse_panel_dispose (GObject *object)
 
     g_clear_object (&self->mouse_settings);
     g_clear_object (&self->touchpad_settings);
-    g_clear_pointer (&self->mouse_test, gtk_window_destroy);
 
     G_OBJECT_CLASS (cc_mouse_panel_parent_class)->dispose (object);
 }
@@ -390,8 +386,7 @@ cc_mouse_panel_get_help_uri (CcPanel *panel)
 static void
 test_button_row_activated_cb (CcMousePanel *self)
 {
-    gtk_window_set_transient_for (self->mouse_test, GTK_WINDOW (cc_panel_get_toplevel (CC_PANEL (self))));
-    gtk_window_present (self->mouse_test);
+    adw_dialog_present (cc_mouse_test_new (), GTK_WIDGET (self));
 }
 
 static void

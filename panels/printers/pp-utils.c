@@ -2913,3 +2913,37 @@ printer_name_is_valid (const gchar *str)
     const gchar *invalid_chars = " \t#/";
     return strlen (str) == strcspn (str, invalid_chars);
 }
+
+static void
+drop_down_setup_cb (GtkSignalListItemFactory *factory, GtkListItem *item)
+{
+    GtkWidget *label = gtk_label_new (NULL);
+
+    gtk_label_set_xalign (GTK_LABEL (label), 0);
+    gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
+    gtk_label_set_width_chars (GTK_LABEL (label), 4);
+    gtk_list_item_set_child (item, label);
+}
+
+static void
+drop_down_bind_cb (GtkSignalListItemFactory *factory, GtkListItem *item)
+{
+    gtk_label_set_text (GTK_LABEL (gtk_list_item_get_child (item)),
+                        gtk_string_object_get_string (GTK_STRING_OBJECT (gtk_list_item_get_item (item))));
+}
+
+GtkWidget *
+pp_drop_down_new (void)
+{
+    GtkWidget *dropdown = gtk_drop_down_new (G_LIST_MODEL (gtk_string_list_new (NULL)), NULL);
+    g_autoptr(GtkListItemFactory) factory = gtk_signal_list_item_factory_new ();
+
+    g_signal_connect (factory, "setup", G_CALLBACK (drop_down_setup_cb), NULL);
+    g_signal_connect (factory, "bind", G_CALLBACK (drop_down_bind_cb), NULL);
+
+    /* the list keeps GTK's rows, with the whole text and a mark */
+    gtk_drop_down_set_list_factory (GTK_DROP_DOWN (dropdown), gtk_drop_down_get_factory (GTK_DROP_DOWN (dropdown)));
+    gtk_drop_down_set_factory (GTK_DROP_DOWN (dropdown), factory);
+
+    return dropdown;
+}

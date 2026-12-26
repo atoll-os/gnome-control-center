@@ -76,7 +76,7 @@ enum {
 };
 
 struct _PpNewPrinterDialog {
-    AdwWindow parent_instance;
+    AdwDialog parent_instance;
 
     GPtrArray *local_cups_devices;
 
@@ -145,7 +145,7 @@ struct _PpNewPrinterDialog {
     guint host_search_timeout_id;
 };
 
-G_DEFINE_FINAL_TYPE (PpNewPrinterDialog, pp_new_printer_dialog, ADW_TYPE_WINDOW)
+G_DEFINE_FINAL_TYPE (PpNewPrinterDialog, pp_new_printer_dialog, ADW_TYPE_DIALOG)
 
 typedef struct {
     gchar *server_name;
@@ -1330,8 +1330,19 @@ populate_devices_list (PpNewPrinterDialog *self)
     pp_samba_get_devices_async (samba, FALSE, self->cancellable, get_samba_devices_cb, self);
 }
 
+/* Only once: a sheet takes taps until it is off the screen */
 static void
-ppd_selection_cb (GtkWindow *_dialog, gint response_id, gpointer user_data)
+respond (PpNewPrinterDialog *self, gint response_id)
+{
+    UserResponseCallback callback = self->user_callback;
+
+    self->user_callback = NULL;
+    if (callback != NULL)
+        callback (ADW_DIALOG (self), response_id, self->user_data);
+}
+
+static void
+ppd_selection_cb (AdwDialog *_dialog, gint response_id, gpointer user_data)
 {
     PpNewPrinterDialog *self = user_data;
     GList *original_names_list = NULL;
@@ -1369,16 +1380,16 @@ ppd_selection_cb (GtkWindow *_dialog, gint response_id, gpointer user_data)
         }
     }
 
-    /* This is needed here since parent dialog is destroyed first. */
-    gtk_window_set_transient_for (GTK_WINDOW (self->ppd_selection_dialog), NULL);
+    adw_dialog_force_close (ADW_DIALOG (self->ppd_selection_dialog));
+    g_clear_weak_pointer (&self->ppd_selection_dialog);
 
-    self->user_callback (GTK_WINDOW (self), response_id, self->user_data);
+    respond (self, response_id);
 }
 
 static void
 cancel_cb (PpNewPrinterDialog *self)
 {
-    self->user_callback (GTK_WINDOW (self), GTK_RESPONSE_CANCEL, self->user_data);
+    respond (self, GTK_RESPONSE_CANCEL);
 }
 
 static void
@@ -1401,15 +1412,14 @@ add_cb (PpNewPrinterDialog *self)
         if (acquisition_method == ACQUISITION_METHOD_SAMBA || acquisition_method == ACQUISITION_METHOD_SAMBA_HOST
             || acquisition_method == ACQUISITION_METHOD_JETDIRECT || acquisition_method == ACQUISITION_METHOD_LPD) {
             self->new_device = pp_print_device_copy (device);
-            self->ppd_selection_dialog = pp_ppd_selection_dialog_new (self->list, NULL, ppd_selection_cb, self);
-
-            gtk_window_set_transient_for (GTK_WINDOW (self->ppd_selection_dialog), GTK_WINDOW (self));
+            g_set_weak_pointer (&self->ppd_selection_dialog,
+                                pp_ppd_selection_dialog_new (self->list, NULL, ppd_selection_cb, self));
 
             /* New device will be set at return from ppd selection */
-            gtk_widget_set_visible (GTK_WIDGET (self->ppd_selection_dialog), TRUE);
+            adw_dialog_present (ADW_DIALOG (self->ppd_selection_dialog), GTK_WIDGET (self));
         } else {
             self->new_device = pp_print_device_copy (device);
-            self->user_callback (GTK_WINDOW (self), GTK_RESPONSE_OK, self->user_data);
+            respond (self, GTK_RESPONSE_OK);
         }
     }
 }
@@ -1453,14 +1463,10 @@ pp_new_printer_dialog_new (PPDList *ppd_list, UserResponseCallback user_callback
     return self;
 }
 
-static gboolean
-pp_new_printer_dialog_close_request (GtkWindow *window)
+static void
+pp_new_printer_dialog_close_attempt (AdwDialog *dialog)
 {
-    PpNewPrinterDialog *self = PP_NEW_PRINTER_DIALOG (window);
-
-    cancel_cb (self);
-
-    return GDK_EVENT_STOP;
+    cancel_cb (PP_NEW_PRINTER_DIALOG (dialog));
 }
 
 static void
@@ -1487,8 +1493,8 @@ pp_new_printer_dialog_dispose (GObject *object)
     g_clear_object (&self->samba_host);
 
     if (self->ppd_selection_dialog != NULL) {
-        gtk_window_destroy (GTK_WINDOW (self->ppd_selection_dialog));
-        self->ppd_selection_dialog = NULL;
+        adw_dialog_force_close (ADW_DIALOG (self->ppd_selection_dialog));
+        g_clear_weak_pointer (&self->ppd_selection_dialog);
     }
 
     if (self->num_of_dests > 0) {
@@ -1503,7 +1509,7 @@ pp_new_printer_dialog_dispose (GObject *object)
 void
 pp_new_printer_dialog_class_init (PpNewPrinterDialogClass *klass)
 {
-    GtkWindowClass *window_class = GTK_WINDOW_CLASS (klass);
+    AdwDialogClass *dialog_class = ADW_DIALOG_CLASS (klass);
     GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
     GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
@@ -1548,9 +1554,7 @@ pp_new_printer_dialog_class_init (PpNewPrinterDialogClass *klass)
     gtk_widget_class_bind_template_callback (widget_class, cancel_cb);
 
     object_class->dispose = pp_new_printer_dialog_dispose;
-    window_class->close_request = pp_new_printer_dialog_close_request;
-
-    gtk_widget_class_add_binding_action (widget_class, GDK_KEY_Escape, GDK_NO_MODIFIER_MASK, "window.close", NULL);
+    dialog_class->close_attempt = pp_new_printer_dialog_close_attempt;
 }
 
 void

@@ -20,6 +20,7 @@
 #pragma once
 
 #include <cups/cups.h>
+#include <adwaita.h>
 #include <gtk/gtk.h>
 
 #include "pp-print-device.h"
@@ -34,7 +35,7 @@
 
 G_BEGIN_DECLS
 
-typedef void (*UserResponseCallback) (GtkWindow *dialog, gint response_id, gpointer user_data);
+typedef void (*UserResponseCallback) (AdwDialog *dialog, gint response_id, gpointer user_data);
 
 /*
  * Match level of PPD driver.
@@ -192,5 +193,8 @@ gchar *canonicalize_device_name (GList *device_names, GPtrArray *local_cups_devi
 void shift_string_left (gchar *str);
 
 gboolean printer_name_is_valid (const gchar *str);
+
+/* A choice of texts; its button gets narrower than the longest of them */
+GtkWidget *pp_drop_down_new (void);
 
 G_END_DECLS

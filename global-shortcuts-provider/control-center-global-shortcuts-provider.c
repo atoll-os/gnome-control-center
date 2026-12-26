@@ -22,6 +22,9 @@
 #include <gio/gio.h>
 #include <glib/gi18n.h>
 #include <gxdp.h>
+#ifdef HAVE_PRIEL
+#include <priel.h>
+#endif
 #include <stdlib.h>
 
 #include "control-center-global-shortcuts-provider.h"
@@ -91,6 +94,11 @@ static void
 cc_global_shortcuts_provider_app_startup (GApplication *application)
 {
     G_APPLICATION_CLASS (cc_global_shortcuts_provider_app_parent_class)->startup (application);
+
+#ifdef HAVE_PRIEL
+    /* loads the style of "priel-touch" */
+    priel_init ();
+#endif
 }
 
 static void

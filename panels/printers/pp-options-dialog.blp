@@ -1,23 +1,45 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $PpOptionsDialog: Adw.Window {
+template $PpOptionsDialog: Adw.Dialog {
   title: _("Printer Options");
-  width-request: 500;
-  height-request: 400;
-  resizable: false;
-  modal: true;
+  content-width: 600;
+  content-height: 400;
+  width-request: 300;
+  height-request: 200;
 
-  content: Adw.ToolbarView {
+  /* no room for the list of groups beside the options: choose one above them */
+  Adw.Breakpoint {
+    condition ("max-width: 550sp")
+
+    setters {
+      split_view.collapsed: true;
+      categories_dropdown.visible: true;
+    }
+  }
+
+  /* and none for a title between the buttons, with large text */
+  Adw.Breakpoint {
+    condition ("max-width: 280sp")
+
+    setters {
+      split_view.collapsed: true;
+      categories_dropdown.visible: true;
+      header_bar.show-title: false;
+    }
+  }
+
+  child: Adw.ToolbarView {
     top-bar-style: raised;
 
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header_bar {
       [start]
       Button {
         /* Translators: This button triggers the printing of a test page. */
         label: _("_Test Page");
         use-underline: true;
+        can-shrink: true;
         clicked => $test_page_cb(template);
 
         styles [
@@ -43,7 +65,9 @@ template $PpOptionsDialog: Adw.Window {
       StackPage {
         name: "pp-options-page";
 
-        child: Adw.OverlaySplitView {
+        child: Adw.OverlaySplitView split_view {
+          enable-show-gesture: false;
+
           sidebar: ScrolledWindow {
             width-request: 120;
             hscrollbar-policy: never;
@@ -63,12 +87,29 @@ template $PpOptionsDialog: Adw.Window {
             }
           };
 
-          content: Notebook notebook {
-            tab-pos: left;
-            show-tabs: false;
-            show-border: false;
-            hexpand: true;
-            vexpand: true;
+          content: Box {
+            orientation: vertical;
+
+            DropDown categories_dropdown {
+              visible: false;
+              margin-top: 12;
+              margin-start: 12;
+              margin-end: 12;
+              model: StringList categories {};
+              notify::selected => $category_selected_cb(template);
+
+              accessibility {
+                label: _("Printer Options");
+              }
+            }
+
+            Notebook notebook {
+              tab-pos: left;
+              show-tabs: false;
+              show-border: false;
+              hexpand: true;
+              vexpand: true;
+            }
           };
         };
       }

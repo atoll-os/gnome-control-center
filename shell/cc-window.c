@@ -42,6 +42,7 @@
 #include "cc-panel-loader.h"
 #include "cc-panel.h"
 #include "cc-shell-model.h"
+#include "cc-ui-util.h"
 #include "cc-util.h"
 
 #define MOUSE_BACK_BUTTON 8
@@ -278,9 +279,13 @@ close_toplevels_and_dialogs (CcWindow *self)
     }
     g_list_free (toplevels);
 
-    dialog = adw_application_window_get_visible_dialog (ADW_APPLICATION_WINDOW (self));
-    if (dialog)
-        adw_dialog_force_close (dialog);
+    /* also those below another one; the list gets shorter with each */
+    for (guint i = g_list_model_get_n_items (self->dialogs); i > 0; i--) {
+        g_autoptr(AdwDialog) open_dialog = g_list_model_get_item (self->dialogs, i - 1);
+
+        if (open_dialog != NULL)
+            adw_dialog_force_close (open_dialog);
+    }
 }
 
 static gboolean
@@ -510,21 +515,10 @@ update_menu_button (CcWindow *self, gboolean narrow)
 }
 #endif
 
-/* The dialogs are not inside of the split view, whose class makes the buttons
- * in the header bars larger for a finger: they get it from here, all of them. */
 static void
 update_dialogs (CcWindow *self)
 {
-    gboolean touch = gtk_widget_has_css_class (GTK_WIDGET (self->split_view), "priel-touch");
-
-    for (guint i = 0; i < g_list_model_get_n_items (self->dialogs); i++) {
-        g_autoptr(GtkWidget) dialog = g_list_model_get_item (self->dialogs, i);
-
-        if (touch)
-            gtk_widget_add_css_class (dialog, "priel-touch");
-        else
-            gtk_widget_remove_css_class (dialog, "priel-touch");
-    }
+    cc_util_update_touch_dialogs (GTK_WIDGET (self->split_view), self->dialogs);
 }
 
 static void

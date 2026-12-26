@@ -42,6 +42,9 @@ global_shortcuts_resources = gnome.compile_resources(
 
 sources += global_shortcuts_resources
 
+# also for tests/common
+global_shortcuts_dialog_sources = [files('cc-global-shortcut-dialog.c'), global_shortcuts_resources]
+
 sources += gnome.gdbus_codegen(
   'cc-global-shortcuts-provider-generated',
   'org.gnome.GlobalShortcutsProvider.xml',

@@ -26,7 +26,7 @@
 #include "cc-mouse-test.h"
 
 struct _CcMouseTest {
-    AdwWindow parent_instance;
+    AdwDialog parent_instance;
 
     GtkWidget *arrow_down;
     GtkWidget *arrow_up;
@@ -41,7 +41,7 @@ struct _CcMouseTest {
     guint reset_timeout_id;
 };
 
-G_DEFINE_FINAL_TYPE (CcMouseTest, cc_mouse_test, ADW_TYPE_WINDOW);
+G_DEFINE_FINAL_TYPE (CcMouseTest, cc_mouse_test, ADW_TYPE_DIALOG);
 
 static void
 on_scroll_adjustment_changed_cb (GtkAdjustment *adjustment, gpointer user_data)
@@ -94,7 +94,7 @@ on_test_button_clicked_cb (GtkGestureClick *gesture, gint n_press, gdouble x, gd
 }
 
 static void
-on_mouse_test_show_cb (CcMouseTest *self)
+on_mouse_test_map_cb (CcMouseTest *self)
 {
     /* Always scroll back to the top */
     gtk_adjustment_set_value (self->scrolled_window_adjustment, 0);
@@ -118,8 +118,6 @@ cc_mouse_test_class_init (CcMouseTestClass *klass)
 
     object_class->finalize = cc_mouse_test_finalize;
 
-    gtk_widget_class_add_binding_action (widget_class, GDK_KEY_Escape, GDK_NO_MODIFIER_MASK, "window.close", NULL);
-
     gtk_widget_class_set_template_from_resource (widget_class, "/org/gnome/control-center/mouse/cc-mouse-test.ui");
 
     gtk_widget_class_bind_template_child (widget_class, CcMouseTest, arrow_down);
@@ -131,7 +129,7 @@ cc_mouse_test_class_init (CcMouseTestClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcMouseTest, scrolled_window_adjustment);
     gtk_widget_class_bind_template_child (widget_class, CcMouseTest, viewport);
 
-    gtk_widget_class_bind_template_callback (widget_class, on_mouse_test_show_cb);
+    gtk_widget_class_bind_template_callback (widget_class, on_mouse_test_map_cb);
     gtk_widget_class_bind_template_callback (widget_class, on_scroll_adjustment_changed_cb);
     gtk_widget_class_bind_template_callback (widget_class, on_test_button_clicked_cb);
 }
@@ -147,8 +145,8 @@ cc_mouse_test_init (CcMouseTest *self)
     self->double_click_delay = g_settings_get_int (mouse_settings, "double-click");
 }
 
-GtkWidget *
+AdwDialog *
 cc_mouse_test_new (void)
 {
-    return GTK_WIDGET (g_object_new (CC_TYPE_MOUSE_TEST, NULL));
+    return g_object_new (CC_TYPE_MOUSE_TEST, NULL);
 }
