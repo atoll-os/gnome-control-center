@@ -8,6 +8,9 @@
 #include "config.h"
 
 #include <adwaita.h>
+#ifdef HAVE_PRIEL
+#include <priel.h>
+#endif
 
 #include "panels/common/cc-language-chooser.h"
 #include "panels/common/cc-list-row-info-button.h"
@@ -87,6 +90,8 @@ test_sheet (gconstpointer data)
 
         g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", (int) (96 * (large ? 1.5 : 1) * PANGO_SCALE), NULL);
         dialog = g_object_new (type, NULL);
+        /* as in the narrow window of Settings: the buttons take more room with it */
+        gtk_widget_add_css_class (GTK_WIDGET (dialog), "priel-touch");
         use_long_labels (adw_dialog_get_child (dialog));
         adw_dialog_present (dialog, window);
         spin (300);
@@ -114,6 +119,9 @@ main (int argc, char **argv)
     /* they warn that the services they ask are not here */
     g_log_set_always_fatal (G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
     adw_init ();
+#ifdef HAVE_PRIEL
+    priel_init ();
+#endif
     g_resources_register (cc_common_get_resource ());
     g_resources_register (cc_keyboard_get_resource ());
     g_resources_register (cc_network_get_resource ());

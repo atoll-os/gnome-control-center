@@ -62,6 +62,7 @@ struct _CcWindow {
     AdwBin *bottom_search;
     GtkMenuButton *menu_button;
     GMenuModel *primary_menu;
+    GListModel *dialogs;
 
     GtkWidget *old_panel;
     GtkWidget *current_panel;
@@ -509,6 +510,23 @@ update_menu_button (CcWindow *self, gboolean narrow)
 }
 #endif
 
+/* The dialogs are not inside of the split view, whose class makes the buttons
+ * in the header bars larger for a finger: they get it from here, all of them. */
+static void
+update_dialogs (CcWindow *self)
+{
+    gboolean touch = gtk_widget_has_css_class (GTK_WIDGET (self->split_view), "priel-touch");
+
+    for (guint i = 0; i < g_list_model_get_n_items (self->dialogs); i++) {
+        g_autoptr(GtkWidget) dialog = g_list_model_get_item (self->dialogs, i);
+
+        if (touch)
+            gtk_widget_add_css_class (dialog, "priel-touch");
+        else
+            gtk_widget_remove_css_class (dialog, "priel-touch");
+    }
+}
+
 static void
 on_split_view_collapsed_changed_cb (CcWindow *self)
 {
@@ -776,6 +794,10 @@ cc_window_dispose (GObject *object)
     g_clear_pointer (&self->current_panel_id, g_free);
     g_clear_object (&self->store);
     g_clear_object (&self->active_panel);
+    /* the open dialogs go with the window */
+    if (self->dialogs != NULL)
+        g_signal_handlers_disconnect_by_data (self->dialogs, self);
+    g_clear_object (&self->dialogs);
 
     G_OBJECT_CLASS (cc_window_parent_class)->dispose (object);
 }
@@ -912,6 +934,11 @@ cc_window_init (CcWindow *self)
     g_value_init (&classes, G_TYPE_STRV);
     g_value_set_boxed (&classes, wide_classes);
     adw_breakpoint_add_setter (self->wide_break_point, G_OBJECT (self->split_view), "css-classes", &classes);
+
+    self->dialogs = adw_application_window_get_dialogs (ADW_APPLICATION_WINDOW (self));
+    g_signal_connect_object (self->dialogs, "items-changed", G_CALLBACK (update_dialogs), self, G_CONNECT_SWAPPED);
+    g_signal_connect_object (self->split_view, "notify::css-classes", G_CALLBACK (update_dialogs), self,
+                             G_CONNECT_SWAPPED);
 
     self->settings = g_settings_new ("org.gnome.Settings");
     self->previous_panels = g_queue_new ();
