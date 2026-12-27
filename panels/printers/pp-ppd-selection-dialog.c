@@ -42,6 +42,8 @@ enum {
     PPD_MANUFACTURERS_DISPLAY_NAMES_COLUMN
 };
 
+#define TOUCH_ROW_HEIGHT 44
+
 struct _PpPPDSelectionDialog {
     AdwDialog parent_instance;
 
@@ -172,6 +174,23 @@ fill_ppds_list (PpPPDSelectionDialog *self)
     }
 }
 
+/* Rows a finger hits while the dialog has the class for it. A row of a
+ * GtkTreeView has no style of its own, its height is the one of its cells. */
+static void
+update_row_height (PpPPDSelectionDialog *self)
+{
+    GtkTreeView *treeviews[] = { self->ppd_selection_manufacturers_treeview, self->ppd_selection_models_treeview };
+    gboolean touch = gtk_widget_has_css_class (GTK_WIDGET (self), "priel-touch");
+
+    for (guint i = 0; i < G_N_ELEMENTS (treeviews); i++) {
+        GtkTreeViewColumn *column = gtk_tree_view_get_column (treeviews[i], 0);
+        g_autoptr (GList) cells = gtk_cell_layout_get_cells (GTK_CELL_LAYOUT (column));
+
+        gtk_cell_renderer_set_fixed_size (cells->data, -1, touch ? TOUCH_ROW_HEIGHT : -1);
+        gtk_tree_view_columns_autosize (treeviews[i]);
+    }
+}
+
 static void
 populate_dialog (PpPPDSelectionDialog *self)
 {
@@ -214,6 +233,9 @@ populate_dialog (PpPPDSelectionDialog *self)
 
     g_signal_connect_object (gtk_tree_view_get_selection (manufacturers_treeview), "changed",
                              G_CALLBACK (manufacturer_selection_changed_cb), self, G_CONNECT_SWAPPED);
+
+    g_signal_connect (self, "notify::css-classes", G_CALLBACK (update_row_height), NULL);
+    update_row_height (self);
 
     if (self->list) {
         fill_ppds_list (self);

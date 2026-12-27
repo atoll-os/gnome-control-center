@@ -407,6 +407,64 @@ test_buttons (gconstpointer data)
 #endif
 }
 
+static GtkTreeView *
+driver_list (AdwDialog *dialog, const char *name)
+{
+    return GTK_TREE_VIEW (gtk_widget_get_template_child (GTK_WIDGET (dialog), PP_TYPE_PPD_SELECTION_DIALOG, name));
+}
+
+/* The height from one row to the next */
+static int
+row_height (GtkTreeView *tree)
+{
+    GtkTreePath *path = gtk_tree_path_new_first ();
+    GdkRectangle area;
+
+    gtk_tree_view_get_background_area (tree, path, NULL, &area);
+    gtk_tree_path_free (path);
+
+    return area.height;
+}
+
+/* The rows of both lists take a finger while the dialog has the class for it, also when it comes and goes */
+static void
+test_driver_rows (void)
+{
+    static const char *const lists[] = { "ppd_selection_manufacturers_treeview", "ppd_selection_models_treeview" };
+    GtkWidget *window = new_window (SHORT, LONG);
+    GtkWidget *content = adw_window_get_content (ADW_WINDOW (window));
+    AdwDialog *dialog = new_driver_dialog ();
+    GtkTreePath *path = gtk_tree_path_new_first ();
+
+    adw_dialog_present (dialog, window);
+    /* the drivers of the only manufacturer */
+    gtk_tree_selection_select_path (gtk_tree_view_get_selection (driver_list (dialog, lists[0])), path);
+    gtk_tree_path_free (path);
+    for (int i = 0; i < 4; i++) {
+        gboolean touch = i % 2 == 0;
+
+        set_large_text (i >= 2);
+        if (touch)
+            gtk_widget_add_css_class (content, "priel-touch");
+        else
+            gtk_widget_remove_css_class (content, "priel-touch");
+        cc_util_update_touch_dialogs (content, g_object_get_data (G_OBJECT (window), "dialogs"));
+        spin (300);
+        for (guint j = 0; j < G_N_ELEMENTS (lists); j++) {
+            int height = row_height (driver_list (dialog, lists[j]));
+
+            g_test_message ("a row of %s is %d high", lists[j], height);
+            if (touch)
+                g_assert_cmpint (height, >=, 44);
+            else
+                g_assert_cmpint (height, <, 40);
+        }
+    }
+    set_large_text (FALSE);
+    gtk_window_destroy (GTK_WINDOW (window));
+    spin (50);
+}
+
 static void
 activate (GtkWidget *button)
 {
@@ -644,6 +702,7 @@ main (int argc, char **argv)
         g_test_add_data_func (buttons, names[i], test_buttons);
         g_test_add_data_func (closes, names[i], i < 2 ? test_cancel : test_close);
     }
+    g_test_add_func ("/dialogs-narrow/driver-rows", test_driver_rows);
     g_test_add_func ("/dialogs-narrow/add", test_add);
     g_test_add_func ("/dialogs-narrow/add-with-driver", test_add_with_driver);
     g_test_add_func ("/dialogs-narrow/global-shortcuts", test_global_shortcuts);
