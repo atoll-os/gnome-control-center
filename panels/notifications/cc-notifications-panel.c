@@ -26,6 +26,7 @@
 #include <glib/gi18n-lib.h>
 #include <string.h>
 
+#include "cc-alerts-page.h"
 #include "cc-app-notifications-page.h"
 #include "cc-list-row.h"
 #include "cc-notifications-panel.h"
@@ -42,6 +43,7 @@ struct _CcNotificationsPanel {
     GtkListBox *app_listbox;
     AdwSwitchRow *lock_screen_row;
     AdwSwitchRow *dnd_row;
+    AdwActionRow *alerts_row;
 
     GSettings *master_settings;
 
@@ -111,6 +113,12 @@ on_perm_store_ready (GObject *source_object, GAsyncResult *res, gpointer user_da
 }
 
 static void
+alerts_activated_cb (CcNotificationsPanel *self)
+{
+    cc_panel_push_subpage (CC_PANEL (self), ADW_NAVIGATION_PAGE (cc_alerts_page_new ()));
+}
+
+static void
 cc_notifications_panel_init (CcNotificationsPanel *self)
 {
     g_resources_register (cc_notifications_get_resource ());
@@ -124,6 +132,8 @@ cc_notifications_panel_init (CcNotificationsPanel *self)
     g_settings_bind (self->master_settings, "show-banners", self->dnd_row, "active", G_SETTINGS_BIND_INVERT_BOOLEAN);
     g_settings_bind (self->master_settings, "show-in-lock-screen", self->lock_screen_row, "active",
                      G_SETTINGS_BIND_DEFAULT);
+
+    gtk_widget_set_visible (GTK_WIDGET (self->alerts_row), cc_alerts_page_is_supported ());
 
     gtk_list_box_set_sort_func (self->app_listbox, (GtkListBoxSortFunc) sort_apps, NULL, NULL);
 
@@ -162,7 +172,9 @@ cc_notifications_panel_class_init (CcNotificationsPanelClass *klass)
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, app_listbox);
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, lock_screen_row);
     gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, dnd_row);
+    gtk_widget_class_bind_template_child (widget_class, CcNotificationsPanel, alerts_row);
 
+    gtk_widget_class_bind_template_callback (widget_class, alerts_activated_cb);
     gtk_widget_class_bind_template_callback (widget_class, cc_util_keynav_propagate_vertical);
     gtk_widget_class_bind_template_callback (widget_class, select_app);
 }

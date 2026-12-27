@@ -1,0 +1,58 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $CcAlertsPage: Adw.NavigationPage {
+  title: _("Emergency Alerts");
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      description: _("The mobile network sends warnings of the authorities to every phone in the area. This needs no account and tells nobody where you are.");
+
+      Adw.PreferencesGroup {
+        Adw.SwitchRow show_row {
+          title: _("_Show Alerts");
+          subtitle: _("The highest level is always included");
+          use-underline: true;
+        }
+      }
+
+      Adw.PreferencesGroup {
+        title: _("Other Levels");
+        sensitive: bind show_row.active;
+
+        Adw.SwitchRow extreme_row {
+          title: _("_Extreme Danger");
+          subtitle: _("Lives and property are at risk");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow severe_row {
+          title: _("Se_vere Danger");
+          subtitle: _("There may be a risk to lives and property");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow public_safety_row {
+          title: _("Safety _Information");
+          subtitle: _("What to do, and when a danger is over");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow amber_row {
+          title: _("_Child Abduction");
+          subtitle: _("The police ask for help to find a child");
+          use-underline: true;
+        }
+
+        Adw.SwitchRow test_row {
+          title: _("_Test Alerts");
+          subtitle: _("Trials of the system, without a danger");
+          use-underline: true;
+        }
+      }
+    };
+  };
+}

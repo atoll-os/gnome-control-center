@@ -19,6 +19,7 @@ subdir('display')
 subdir('printers')
 subdir('privacy')
 subdir('keyboard')
+subdir('notifications')
 subdir('sound')
 subdir('system')
 if host_is_linux

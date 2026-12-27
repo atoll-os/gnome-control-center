@@ -4085,6 +4085,78 @@ msgstr "Firmware fehlt"
 msgid "Cable unplugged"
 msgstr "Kabel nicht angeschlossen"
 
+#: panels/notifications/cc-alerts-page.blp:5
+msgid "Emergency Alerts"
+msgstr "Notfallwarnungen"
+
+#: panels/notifications/cc-alerts-page.blp:12
+msgid ""
+"The mobile network sends warnings of the authorities to every phone in the "
+"area. This needs no account and tells nobody where you are."
+msgstr ""
+"Das Mobilfunknetz schickt Warnungen der Behörden an alle Telefone in der "
+"Umgebung. Dafür ist kein Konto nötig, und niemand erfährt, wo Sie sind."
+
+#: panels/notifications/cc-alerts-page.blp:16
+msgid "_Show Alerts"
+msgstr "Warnungen _anzeigen"
+
+#: panels/notifications/cc-alerts-page.blp:17
+msgid "The highest level is always included"
+msgstr "Die höchste Stufe ist immer dabei"
+
+#: panels/notifications/cc-alerts-page.blp:23
+msgid "Other Levels"
+msgstr "Weitere Stufen"
+
+#: panels/notifications/cc-alerts-page.blp:27
+msgid "_Extreme Danger"
+msgstr "_Extreme Gefahr"
+
+#: panels/notifications/cc-alerts-page.blp:28
+msgid "Lives and property are at risk"
+msgstr "Leben und Eigentum sind bedroht"
+
+#: panels/notifications/cc-alerts-page.blp:33
+msgid "Se_vere Danger"
+msgstr "Er_hebliche Gefahr"
+
+#: panels/notifications/cc-alerts-page.blp:34
+msgid "There may be a risk to lives and property"
+msgstr "Leben und Eigentum können bedroht sein"
+
+#: panels/notifications/cc-alerts-page.blp:39
+msgid "Safety _Information"
+msgstr "Gefahren_information"
+
+#: panels/notifications/cc-alerts-page.blp:40
+msgid "What to do, and when a danger is over"
+msgstr "Was zu tun ist und wann eine Gefahr vorbei ist"
+
+#: panels/notifications/cc-alerts-page.blp:45
+msgid "_Child Abduction"
+msgstr "Kindes_entführung"
+
+#: panels/notifications/cc-alerts-page.blp:46
+msgid "The police ask for help to find a child"
+msgstr "Die Polizei bittet um Hilfe bei der Suche nach einem Kind"
+
+#: panels/notifications/cc-alerts-page.blp:51
+msgid "_Test Alerts"
+msgstr "_Testwarnungen"
+
+#: panels/notifications/cc-alerts-page.blp:52
+msgid "Trials of the system, without a danger"
+msgstr "Proben des Systems, ohne dass Gefahr besteht"
+
+#: panels/notifications/cc-notifications-panel.blp:26
+msgid "_Emergency Alerts"
+msgstr "_Notfallwarnungen"
+
+#: panels/notifications/cc-notifications-panel.blp:27
+msgid "Warnings from the mobile network"
+msgstr "Warnungen aus dem Mobilfunknetz"
+
 # Mit weichen Trennzeichen, die die Stelle einen Textumbruch vorschlagen
 #. Translators: This is the per app switch for message tray usage.
 #: panels/notifications/cc-app-notifications-page.blp:15

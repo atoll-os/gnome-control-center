@@ -20,6 +20,22 @@ template $CcNotificationsPanel: $CcPanel {
           title: _("_Lock Screen Notifications");
           use-underline: true;
         }
+
+        /* Where cellbroadcastd is installed */
+        Adw.ActionRow alerts_row {
+          title: _("_Emergency Alerts");
+          subtitle: _("Warnings from the mobile network");
+          use-underline: true;
+          activatable: true;
+          visible: false;
+          activated => $alerts_activated_cb(template);
+
+          [suffix]
+          Image {
+            icon-name: "go-next-symbolic";
+            accessible-role: presentation;
+          }
+        }
       }
 
       Adw.PreferencesGroup app_group {
