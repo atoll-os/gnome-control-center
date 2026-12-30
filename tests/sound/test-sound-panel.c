@@ -1,5 +1,6 @@
 /*
- * The Sound panel's sliders for the ringtone's and the alarm's volume, on real PipeWire (see test-sound-panel.sh).
+ * The Sound panel's sliders for the vibration and for the ringtone's and the alarm's volume, on real PipeWire (see
+ * test-sound-panel.sh).
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as
@@ -163,6 +164,29 @@ test_feedback (void)
     spin (300);
 }
 
+/* the slider writes feedbackd's key and its label follows, and the key moves the slider */
+static void
+test_haptic_strength (void)
+{
+    g_autoptr (GSettings) feedbackd = g_settings_new ("org.sigxcpu.feedbackd");
+    GtkRange *scale = GTK_RANGE (gtk_widget_get_prev_sibling (child ("haptic_strength_value_label")));
+    GtkLabel *label = child ("haptic_strength_value_label");
+
+    g_assert_cmpstr (gtk_label_get_text (label), ==, "100%");
+
+    gtk_range_set_value (scale, 50);
+    g_assert_cmpstr (gtk_label_get_text (label), ==, "50%");
+    g_assert_cmpfloat_with_epsilon (g_settings_get_double (feedbackd, "max-haptic-strength"), 0.5, 0.001);
+
+    g_settings_set_double (feedbackd, "max-haptic-strength", 0.25);
+    wait_for (gtk_range_get_value (scale) == 25);
+    g_assert_cmpstr (gtk_label_get_text (label), ==, "25%");
+
+    g_settings_reset (feedbackd, "max-haptic-strength");
+    wait_for (gtk_range_get_value (scale) == 100);
+    g_assert_cmpstr (gtk_label_get_text (label), ==, "100%");
+}
+
 static void
 test_volume_and_preview (void)
 {
@@ -305,6 +329,7 @@ main (int argc, char **argv)
 
     g_test_add_func ("/sound-panel/rows", test_rows);
     g_test_add_func ("/sound-panel/feedback", test_feedback);
+    g_test_add_func ("/sound-panel/haptic-strength", test_haptic_strength);
     g_test_add_func ("/sound-panel/volume-and-preview", test_volume_and_preview);
     g_test_add_func ("/sound-panel/changed-elsewhere", test_changed_elsewhere);
     g_test_add_func ("/sound-panel/silent", test_silent);
