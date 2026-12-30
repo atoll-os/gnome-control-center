@@ -153,9 +153,10 @@ activate_panel (CcWindow *self, const gchar *id, GVariant *parameters, const gch
 
     cc_window_set_active_panel (CC_WINDOW (self), CC_PANEL (self->current_panel));
 
+    /* First, as one of them may be in the stack, and the view may still have one with its tag from an earlier panel */
+    load_panel_subpages (self);
     page_stack = cc_panel_get_navigation_stack (CC_PANEL (self->current_panel));
     adw_navigation_view_replace (self->navigation, (AdwNavigationPage **) page_stack->pdata, page_stack->len);
-    load_panel_subpages (self);
 
     /* Finish profiling */
     g_timer_stop (timer);
@@ -308,7 +309,15 @@ set_active_panel_from_id (CcWindow *self, const gchar *start_id, GVariant *param
 
     /* When loading the same panel again, just set its parameters */
     if (g_strcmp0 (self->current_panel_id, start_id) == 0) {
+        AdwNavigationPage *old_page = adw_navigation_view_get_visible_page (self->navigation);
+
+        /* From outside, a panel without a page of it means the panel's own page */
+        if (force_moving_to_the_panel && (parameters == NULL || g_variant_n_children (parameters) == 0))
+            adw_navigation_view_pop_to_page (self->navigation, ADW_NAVIGATION_PAGE (self->current_panel));
         g_object_set (G_OBJECT (self->current_panel), "parameters", parameters, NULL);
+        /* A dialog would hide the new page. The old one is only compared, it may be gone. */
+        if (adw_navigation_view_get_visible_page (self->navigation) != old_page)
+            close_toplevels_and_dialogs (self);
         if (force_moving_to_the_panel || self->previous_list_view == view)
             adw_navigation_split_view_set_show_content (self->split_view, TRUE);
         self->previous_list_view = view;

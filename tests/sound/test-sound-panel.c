@@ -182,6 +182,11 @@ test_haptic_strength (void)
     wait_for (gtk_range_get_value (scale) == 25);
     g_assert_cmpstr (gtk_label_get_text (label), ==, "25%");
 
+    /* 0.29 * 100 is a little less than 29 */
+    g_settings_set_double (feedbackd, "max-haptic-strength", 0.29);
+    wait_for (ABS (gtk_range_get_value (scale) - 29) < 0.01);
+    g_assert_cmpstr (gtk_label_get_text (label), ==, "29%");
+
     g_settings_reset (feedbackd, "max-haptic-strength");
     wait_for (gtk_range_get_value (scale) == 100);
     g_assert_cmpstr (gtk_label_get_text (label), ==, "100%");
