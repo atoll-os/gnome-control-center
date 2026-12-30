@@ -18,6 +18,7 @@
 #include "config.h"
 
 #include <libintl.h>
+#include <math.h>
 #include <pulse/pulseaudio.h>
 #include <unistd.h>
 
@@ -406,7 +407,7 @@ haptic_strength_changed_cb (CcSoundPanel *self)
     g_autofree char *text = NULL;
 
     text = g_strdup_printf (C_("haptic strength", "%d%%"),
-                            (int) gtk_adjustment_get_value (self->haptic_strength_adjustment));
+                            (int) round (gtk_adjustment_get_value (self->haptic_strength_adjustment)));
     gtk_label_set_text (GTK_LABEL (self->haptic_strength_value_label), text);
 }
 
