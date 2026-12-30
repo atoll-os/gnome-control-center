@@ -401,12 +401,12 @@ haptic_strength_set (const GValue *value, const GVariantType *type, gpointer dat
 }
 
 static void
-haptic_strength_changed_cb (GtkAdjustment *adjustment, gpointer data)
+haptic_strength_changed_cb (CcSoundPanel *self)
 {
-    CcSoundPanel *self = data;
     g_autofree char *text = NULL;
 
-    text = g_strdup_printf (C_("haptic strength", "%d%%"), (int) gtk_adjustment_get_value (adjustment));
+    text = g_strdup_printf (C_("haptic strength", "%d%%"),
+                            (int) gtk_adjustment_get_value (self->haptic_strength_adjustment));
     gtk_label_set_text (GTK_LABEL (self->haptic_strength_value_label), text);
 }
 
@@ -657,7 +657,7 @@ cc_sound_panel_init (CcSoundPanel *self)
                                       haptic_strength_get, haptic_strength_set, NULL, NULL);
         g_signal_connect_object (self->haptic_strength_adjustment, "value-changed",
                                  G_CALLBACK (haptic_strength_changed_cb), self, G_CONNECT_SWAPPED);
-        haptic_strength_changed_cb (self->haptic_strength_adjustment, self);
+        haptic_strength_changed_cb (self);
         gtk_widget_set_visible (self->haptic_strength_row, TRUE);
     }
 
