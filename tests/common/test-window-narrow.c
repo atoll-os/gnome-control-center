@@ -1,6 +1,6 @@
 /*
  * The window as narrow as a phone's and as wide as a desktop's: how large the buttons in its header bars and in those
- * of its dialogs are for a finger, where the search entry is, and what the main menu is.
+ * of its dialogs are for a finger, where the search entry is, what the main menu is, and which page of a panel is shown.
  *
  * Copyright The Atoll authors
  *
@@ -49,9 +49,60 @@ test_panel_init (TestPanel *self)
     adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), view);
 }
 
+/* A panel with pages behind it: two that are there from the start and one that is made when it is asked for */
+#define LAGOON_TYPE_PANEL (lagoon_panel_get_type ())
+G_DECLARE_FINAL_TYPE (LagoonPanel, lagoon_panel, LAGOON, PANEL, CcPanel)
+
+struct _LagoonPanel {
+    CcPanel parent_instance;
+};
+
+G_DEFINE_FINAL_TYPE (LagoonPanel, lagoon_panel, CC_TYPE_PANEL)
+
+#define REEF_TYPE_PAGE (reef_page_get_type ())
+G_DECLARE_FINAL_TYPE (ReefPage, reef_page, REEF, PAGE, AdwNavigationPage)
+
+struct _ReefPage {
+    AdwNavigationPage parent_instance;
+};
+
+G_DEFINE_FINAL_TYPE (ReefPage, reef_page, ADW_TYPE_NAVIGATION_PAGE)
+
+static void
+reef_page_class_init (ReefPageClass *klass)
+{
+}
+
+static void
+reef_page_init (ReefPage *self)
+{
+    adw_navigation_page_set_tag (ADW_NAVIGATION_PAGE (self), "reef");
+    adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), gtk_button_new_with_label ("reef"));
+}
+
+static void
+lagoon_panel_class_init (LagoonPanelClass *klass)
+{
+}
+
+static void
+lagoon_panel_init (LagoonPanel *self)
+{
+    const char *tags[] = { "bay", "cove" };
+
+    adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), gtk_button_new_with_label ("Content"));
+    for (guint i = 0; i < G_N_ELEMENTS (tags); i++) {
+        GtkWidget *child = gtk_button_new_with_label (tags[i]);
+
+        cc_panel_add_subpage (CC_PANEL (self), tags[i], adw_navigation_page_new_with_tag (child, tags[i], tags[i]));
+    }
+    cc_panel_add_static_subpage (CC_PANEL (self), "reef", REEF_TYPE_PAGE);
+}
+
 static CcPanelLoaderVtable panels[] = {
     { "harbour", test_panel_get_type, NULL },
     { "island", test_panel_get_type, NULL },
+    { "lagoon", lagoon_panel_get_type, NULL },
 };
 
 static void
@@ -324,6 +375,137 @@ test_dialogs_closed (void)
     gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* As from another app, or from the shell; without a page when it is NULL */
+static void
+launch (GtkWidget *window, const char *panel, const char *page)
+{
+    g_autoptr(GVariant) parameters = NULL;
+
+    if (page != NULL)
+        parameters = g_variant_ref_sink (g_variant_new_parsed ("[<%s>]", page));
+    g_assert_true (cc_window_set_active_panel_from_id (CC_WINDOW (window), panel, parameters, NULL));
+    spin (100);
+}
+
+/* The pages from the panel's own to the one that is shown */
+static void
+assert_pages (GtkWidget *window, const char *expected)
+{
+    AdwNavigationView *view = cc_window_get_navigation_view (CC_WINDOW (window));
+    g_autoptr(GListModel) stack = adw_navigation_view_get_navigation_stack (view);
+    g_autoptr(GString) pages = g_string_new (NULL);
+
+    for (guint i = 0; i < g_list_model_get_n_items (stack); i++) {
+        g_autoptr(AdwNavigationPage) page = g_list_model_get_item (stack, i);
+        const char *tag = adw_navigation_page_get_tag (page);
+
+        g_string_append_printf (pages, "%s ", CC_IS_PANEL (page) ? "panel" : tag ? tag : "?");
+    }
+    g_assert_cmpstr (pages->str, ==, expected);
+}
+
+static gboolean
+is_own_page (GtkWidget *window, AdwNavigationPage *page)
+{
+    g_autoptr(CcPanel) panel = cc_window_get_active_panel (CC_WINDOW (window));
+    g_autoptr(GList) pages = cc_panel_get_subpages (panel);
+
+    return g_list_find (pages, page) != NULL;
+}
+
+/* The pages that a panel is asked for, mostly while it is open already */
+static void
+test_subpages (void)
+{
+    GtkWidget *window = new_window (NARROW);
+    AdwNavigationView *view = cc_window_get_navigation_view (CC_WINDOW (window));
+    g_autoptr(GListModel) dialogs = adw_application_window_get_dialogs (ADW_APPLICATION_WINDOW (window));
+    AdwNavigationSplitView *split_view = ADW_NAVIGATION_SPLIT_VIEW (find (window, ADW_TYPE_NAVIGATION_SPLIT_VIEW, NULL));
+    AdwNavigationPage *page;
+    AdwDialog *dialog;
+
+    /* from another panel, as upstream */
+    launch (window, "harbour", NULL);
+    launch (window, "lagoon", "bay");
+    assert_pages (window, "panel bay ");
+    launch (window, "harbour", NULL);
+    launch (window, "lagoon", NULL);
+    assert_pages (window, "panel ");
+
+    /* its own page, not the one of the panel that was there before */
+    launch (window, "harbour", NULL);
+    launch (window, "lagoon", "cove");
+    assert_pages (window, "panel cove ");
+    g_assert_true (is_own_page (window, adw_navigation_view_get_visible_page (view)));
+    launch (window, "harbour", NULL);
+    launch (window, "lagoon", NULL);
+
+    /* from its first page, also when the list is in front of it */
+    launch (window, "lagoon", "bay");
+    assert_pages (window, "panel bay ");
+    g_assert_true (adw_navigation_view_pop (view));
+    adw_navigation_split_view_set_show_content (split_view, FALSE);
+    launch (window, "lagoon", "bay");
+    assert_pages (window, "panel bay ");
+    g_assert_true (adw_navigation_split_view_get_show_content (split_view));
+
+    /* from another page, and to one that is new; the way back leads to the panel */
+    launch (window, "lagoon", "cove");
+    assert_pages (window, "panel cove ");
+    launch (window, "lagoon", "reef");
+    assert_pages (window, "panel reef ");
+
+    /* the page that is shown stays as it is, with its dialog */
+    page = adw_navigation_view_get_visible_page (view);
+    dialog = adw_dialog_new ();
+    adw_dialog_set_child (dialog, gtk_label_new ("Content"));
+    adw_dialog_present (dialog, window);
+    spin (100);
+    launch (window, "lagoon", "reef");
+    assert_pages (window, "panel reef ");
+    g_assert_true (adw_navigation_view_get_visible_page (view) == page);
+    g_assert_cmpint (g_list_model_get_n_items (dialogs), ==, 1);
+
+    /* one that does not exist changes nothing */
+    launch (window, "lagoon", "desert");
+    assert_pages (window, "panel reef ");
+    g_assert_cmpint (g_list_model_get_n_items (dialogs), ==, 1);
+
+    /* a dialog does not hide the new page */
+    launch (window, "lagoon", "bay");
+    assert_pages (window, "panel bay ");
+    g_assert_cmpint (g_list_model_get_n_items (dialogs), ==, 0);
+
+    /* without a page it is the panel's own, and once more */
+    launch (window, "lagoon", NULL);
+    assert_pages (window, "panel ");
+    launch (window, "lagoon", NULL);
+    assert_pages (window, "panel ");
+
+    gtk_window_destroy (GTK_WINDOW (window));
+}
+
+/* A panel that opens its page itself, as Apps does, may do so while the page is open */
+static void
+test_push_again (void)
+{
+    GtkWidget *window = new_window (NARROW);
+    AdwNavigationView *view = cc_window_get_navigation_view (CC_WINDOW (window));
+    g_autoptr(CcPanel) panel = NULL;
+
+    launch (window, "harbour", NULL);
+    launch (window, "lagoon", "bay");
+    panel = cc_window_get_active_panel (CC_WINDOW (window));
+    cc_panel_push_subpage (panel, adw_navigation_view_find_page (view, "cove"));
+    assert_pages (window, "panel bay cove ");
+    cc_panel_push_subpage (panel, adw_navigation_view_find_page (view, "cove"));
+    assert_pages (window, "panel bay cove ");
+    cc_panel_push_subpage (panel, adw_navigation_view_find_page (view, "bay"));
+    assert_pages (window, "panel bay ");
+
+    gtk_window_destroy (GTK_WINDOW (window));
+}
+
 /* The actions of the menu, in their order */
 static void
 add_actions (GMenuModel *model, GString *actions)
@@ -472,6 +654,8 @@ main (int argc, char **argv)
     g_test_add_func ("/window-narrow/search-wide", test_search_wide);
     g_test_add_func ("/window-narrow/dialogs", test_dialogs);
     g_test_add_func ("/window-narrow/dialogs-closed", test_dialogs_closed);
+    g_test_add_func ("/window-narrow/subpages", test_subpages);
+    g_test_add_func ("/window-narrow/push-again", test_push_again);
     g_test_add_func ("/window-narrow/menu-narrow", test_menu_narrow);
     g_test_add_func ("/window-narrow/menu-wide", test_menu_wide);
 

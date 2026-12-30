@@ -111,23 +111,33 @@ set_subpage (CcPanel *panel, const gchar *tag)
     CcPanelPrivate *priv = cc_panel_get_instance_private (panel);
     AdwNavigationView *navigation;
     AdwNavigationPage *page;
+    gboolean shown;
 
     navigation = cc_window_get_navigation_view (priv->window);
-    page = adw_navigation_view_find_page (navigation, tag);
+    shown = gtk_widget_is_ancestor (GTK_WIDGET (panel), GTK_WIDGET (navigation));
+
+    /* While the panel is not shown yet, a page with this tag in the view belongs to the panel before it */
+    page = g_hash_table_lookup (priv->subpages, tag);
+    if (page == NULL && shown)
+        page = adw_navigation_view_find_page (navigation, tag);
+    if (page == NULL)
+        page = cc_panel_get_static_subpage (panel, tag);
     if (page == NULL) {
-        page = g_hash_table_lookup (priv->subpages, tag);
-
-        if (page == NULL) {
-            page = cc_panel_get_static_subpage (panel, tag);
-
-            if (page == NULL) {
-                g_warning ("Invalid subpage: '%s'", tag);
-                return;
-            }
-        }
+        g_warning ("Invalid subpage: '%s'", tag);
+        return;
     }
 
     adw_navigation_page_set_can_pop (page, !priv->single_page_mode);
+
+    /* The window takes the navigation stack once, when it loads the panel */
+    if (shown) {
+        AdwNavigationPage *pages[] = { ADW_NAVIGATION_PAGE (panel), page };
+
+        if (page != adw_navigation_view_get_visible_page (navigation))
+            adw_navigation_view_replace (navigation, pages, G_N_ELEMENTS (pages));
+        return;
+    }
+
     g_ptr_array_add (priv->navigation_stack, page);
 }
 
@@ -321,11 +331,24 @@ cc_panel_push_subpage (CcPanel *panel, AdwNavigationPage *subpage)
 {
     CcPanelPrivate *priv = cc_panel_get_instance_private (panel);
     AdwNavigationView *navigation;
+    g_autoptr(GListModel) stack = NULL;
 
     g_return_if_fail (CC_IS_PANEL (panel));
     g_return_if_fail (ADW_IS_NAVIGATION_PAGE (subpage));
 
     navigation = cc_window_get_navigation_view (priv->window);
+
+    /* It may be open already, below another page or on top */
+    stack = adw_navigation_view_get_navigation_stack (navigation);
+    for (guint i = 0; i < g_list_model_get_n_items (stack); i++) {
+        g_autoptr(AdwNavigationPage) page = g_list_model_get_item (stack, i);
+
+        if (page == subpage) {
+            adw_navigation_view_pop_to_page (navigation, subpage);
+            return;
+        }
+    }
+
     adw_navigation_view_push (navigation, subpage);
 }
 
